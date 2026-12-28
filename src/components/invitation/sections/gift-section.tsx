@@ -60,19 +60,30 @@ function BankCard({
     >
       <div className="mb-4 flex items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <div
+          <svg
+            width="34"
+            height="24"
+            viewBox="0 0 34 24"
+            fill="none"
             aria-hidden="true"
-            className="flex h-7 w-9 items-center justify-center rounded-md border"
-            style={{
-              borderColor: alpha(theme.colors.secondary, '80'),
-              backgroundColor: alpha(theme.colors.secondary, '24'),
-            }}
+            className="shrink-0"
           >
-            <div
-              className="grid h-4 w-6 grid-cols-2 border-y opacity-70"
-              style={{ borderColor: theme.colors.primary }}
+            <rect
+              x="0.75"
+              y="0.75"
+              width="32.5"
+              height="22.5"
+              rx="4.25"
+              fill={alpha(theme.colors.secondary, '24')}
+              stroke={alpha(theme.colors.secondary, '90')}
+              strokeWidth="1.2"
             />
-          </div>
+            <path
+              d="M11 1v22M23 1v22M1 8.5h10M23 8.5h10M1 15.5h10M23 15.5h10M11 12h12"
+              stroke={alpha(theme.colors.primary, '65')}
+              strokeWidth="1"
+            />
+          </svg>
           <span
             className="text-[10px] font-semibold uppercase tracking-[0.2em] opacity-70"
             style={{ color: theme.colors.textMuted }}

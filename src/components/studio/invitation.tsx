@@ -1,10 +1,16 @@
 'use client';
+
 import { useState, useRef, type ReactNode } from 'react';
 import { gsap } from 'gsap';
 import { MailOpen } from 'lucide-react';
 import type { TemplateProps, TemplateTheme } from '@/templates/types';
 import { parseSettings } from '@/lib/invitation-data';
-import { type Design, type Details, type Section } from '@/lib/studio';
+import {
+  collections,
+  type Design,
+  type Details,
+  type Section,
+} from '@/lib/studio';
 import { Board, families } from './artboard';
 import { CoupleSection } from '../invitation/sections/couple-section';
 import { EventsSection } from '../invitation/sections/events-section';
@@ -18,8 +24,40 @@ import { WishesSection } from '../invitation/sections/wishes-section';
 import { ShareSection } from '../invitation/sections/share-section';
 import { WeddingInfoSection } from '../invitation/sections/wedding-info-section';
 import { MusicPlayer } from '../invitation/sections/music-player';
+import {
+  ClassicQuoteCard,
+  ClassicDivider,
+} from '../invitation/sections/editorial-frame';
+import { alpha, isDarkSurface } from '../invitation/sections/editorial-helpers';
 
 type Props = TemplateProps & { design: Design; theme: TemplateTheme };
+
+/**
+ * Derive a cohesive body theme directly from the chosen Studio collection so
+ * a light watercolor cover (e.g. Taman Jawa) never flips abruptly into an
+ * unrelated dark-navy body from a previously assigned classic template.
+ */
+function buildStudioTheme(design: Design, base: TemplateTheme): TemplateTheme {
+  const col = collections[design.collection];
+  const dark = isDarkSurface(col.paper);
+  return {
+    ...base,
+    colors: {
+      primary: design.primary ?? (dark ? col.accent : col.ink),
+      secondary: design.secondary ?? col.accent,
+      accent: col.accent,
+      background: col.paper,
+      text: col.ink,
+      textMuted: alpha(col.ink, dark ? 'b8' : 'a6'),
+    },
+    fonts: {
+      ...base.fonts,
+      heading: families[design.heading],
+      body: 'var(--font-jakarta), sans-serif',
+      script: 'var(--font-great-vibes), cursive',
+    },
+  };
+}
 
 export function OpenButton({
   design,
@@ -33,14 +71,14 @@ export function OpenButton({
   return (
     <div
       className={
-        'absolute inset-x-0 bottom-[8%] flex flex-col items-center gap-2 ' +
+        'absolute inset-x-0 bottom-[6%] flex flex-col items-center gap-2 ' +
         (!onOpen ? 'pointer-events-none' : '')
       }
     >
       {guestName && (
         <span
-          style={{ fontSize: '3.5cqw' }}
-          className="max-w-[88%] break-words rounded-lg bg-black/60 px-3 py-1.5 text-center text-white"
+          style={{ fontSize: '3.4cqw' }}
+          className="max-w-[86%] break-words rounded-full bg-black/65 px-4 py-1.5 text-center text-white backdrop-blur-sm"
         >
           Kepada Yth. {guestName}
         </span>
@@ -52,13 +90,13 @@ export function OpenButton({
         style={{
           color: design.buttonText,
           background: design.buttonColor,
-          fontSize: '3.6cqw',
-          padding: '3.4cqw 6cqw',
+          fontSize: '3.5cqw',
+          padding: '3.2cqw 6.4cqw',
         }}
-        className="flex max-w-[90%] items-center gap-2 rounded-full font-semibold shadow-md transition-transform enabled:hover:scale-105"
+        className="flex max-w-[88%] items-center gap-2 rounded-full font-semibold shadow-lg transition-transform enabled:hover:scale-105"
       >
-        <MailOpen size="4cqw" className="shrink-0" />
-        <span className="break-all">{design.button || 'Buka Undangan'}</span>
+        <MailOpen size="4cqw" className="shrink-0" aria-hidden="true" />
+        <span className="break-words">{design.button || 'Buka Undangan'}</span>
       </button>
     </div>
   );
@@ -73,25 +111,13 @@ export function StudioBody({
   existingRsvp,
   isPreview,
 }: Props) {
-  const theme = {
-    ...base,
-    colors: {
-      ...base.colors,
-      primary: design.primary ?? base.colors.primary,
-      secondary: design.secondary ?? base.colors.secondary,
-    },
-    fonts: { ...base.fonts, heading: families[design.heading] },
-  };
+  const theme = buildStudioTheme(design, base);
   const props = { invitation, theme };
+
   const blocks: Record<Section, ReactNode> = {
-    quote: invitation.quote && (
-      <blockquote
-        className="px-8 py-16 text-center text-xl italic leading-relaxed"
-        style={{ fontFamily: theme.fonts.heading }}
-      >
-        “{invitation.quote}”
-      </blockquote>
-    ),
+    quote: invitation.quote ? (
+      <ClassicQuoteCard quote={invitation.quote} theme={theme} />
+    ) : null,
     couple: <CoupleSection {...props} studio />,
     countdown: <CountdownSection {...props} />,
     events: <EventsSection {...props} />,
@@ -111,6 +137,7 @@ export function StudioBody({
     wishes: <WishesSection {...props} guestName={guestName} />,
     share: <ShareSection {...props} />,
   };
+
   return (
     <div
       style={{
@@ -121,6 +148,30 @@ export function StudioBody({
       }}
       className="overflow-x-clip"
     >
+      {/* Subtle opening band so the body begins with intentional grace */}
+      <div className="px-6 pt-12 pb-2 text-center">
+        <p
+          className="text-[10px] font-semibold uppercase tracking-[0.28em]"
+          style={{ color: theme.colors.secondary }}
+        >
+          {collections[design.collection].label}
+        </p>
+        <p
+          className="mt-2 text-3xl leading-snug"
+          style={{ color: theme.colors.primary, fontFamily: theme.fonts.script }}
+        >
+          Bismillahirrahmanirrahim
+        </p>
+        <p
+          className="mx-auto mt-2 max-w-xs text-xs leading-relaxed"
+          style={{ color: theme.colors.textMuted }}
+        >
+          Dengan memohon rahmat dan ridha Allah SWT, kami bermaksud
+          menyelenggarakan pernikahan putra-putri kami.
+        </p>
+        <ClassicDivider theme={theme} />
+      </div>
+
       {design.order
         .filter((key) => !design.hidden.includes(key))
         .map((key) => (
@@ -140,11 +191,13 @@ export function StudioBody({
 }
 
 export function StudioInvitation(props: Props) {
-  const { design, theme, invitation, guestName, isPreview } = props;
+  const { design, theme: base, invitation, guestName, isPreview } = props;
   const [opened, setOpened] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const details: Details = { ...invitation, guestName };
   const settings = parseSettings(invitation.settings);
+  const theme = buildStudioTheme(design, base);
+
   function open() {
     const el = root.current!;
     function finish() {
@@ -162,6 +215,7 @@ export function StudioInvitation(props: Props) {
         onComplete: finish,
       });
   }
+
   return (
     <div ref={root} tabIndex={-1} className="outline-none">
       {!opened ? (
@@ -175,7 +229,17 @@ export function StudioInvitation(props: Props) {
       ) : (
         <>
           <StudioBody {...props} />
-          <Board page={design.closing} details={details} play />
+          {/* Soft gradient seam blending the body smoothly into the closing watercolor board */}
+          <div className="relative" style={{ background: design.closing.background }}>
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 top-0 z-10 h-20"
+              style={{
+                background: `linear-gradient(180deg, ${theme.colors.background} 0%, transparent 100%)`,
+              }}
+            />
+            <Board page={design.closing} details={details} play />
+          </div>
           {!isPreview && settings.musicUrl && (
             <MusicPlayer
               theme={theme}

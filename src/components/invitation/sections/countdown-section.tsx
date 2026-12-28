@@ -7,6 +7,7 @@ import type { Invitation } from '@prisma/client';
 import type { TemplateTheme } from '@/templates/types';
 import {
   parseSettings,
+  parseEvents,
   isSectionVisible,
   buildCalendarUrl,
   coupleNames,
@@ -84,19 +85,22 @@ export function CountdownSection({ invitation, theme }: CountdownSectionProps) {
   const [mounted, setMounted] = useState(false);
 
   const couple = coupleNames(invitation);
-  const calendarUrl = invitation.weddingDate
-    ? buildCalendarUrl(
-        {
-          id: 'wedding-main',
-          name: 'Pernikahan ' + couple,
-          date: new Date(invitation.weddingDate).toISOString().split('T')[0],
-          startTime: '09:00',
-          venue: '',
-          address: '',
-        },
-        couple
-      )
-    : null;
+  const firstEvent = parseEvents(invitation.events)[0];
+  const calendarUrl = firstEvent
+    ? buildCalendarUrl(firstEvent, couple)
+    : invitation.weddingDate
+      ? buildCalendarUrl(
+          {
+            id: 'wedding-main',
+            name: 'Pernikahan',
+            date: new Date(invitation.weddingDate).toISOString().split('T')[0],
+            startTime: '08:00',
+            venue: '',
+            address: '',
+          },
+          couple
+        )
+      : null;
 
   useEffect(() => {
     setMounted(true);

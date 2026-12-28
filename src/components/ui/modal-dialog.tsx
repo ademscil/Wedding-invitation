@@ -130,9 +130,9 @@ export function ModalDialog({
     >
       {hideHeader ? (
         <>
-          <h1 id={titleId} className="visually-hidden">
+          <h2 id={titleId} className="visually-hidden">
             {title}
-          </h1>
+          </h2>
           <button
             type="button"
             aria-label="Tutup"
@@ -155,12 +155,12 @@ export function ModalDialog({
           )}
         >
           <div className="min-w-0">
-            <h1
+            <h2
               id={titleId}
               className="font-display text-2xl font-medium leading-tight tracking-[-0.025em]"
             >
               {title}
-            </h1>
+            </h2>
             {description && (
               <p
                 id={descId}

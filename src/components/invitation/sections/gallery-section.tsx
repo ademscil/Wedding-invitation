@@ -43,7 +43,13 @@ export function GallerySection({ invitation, theme }: GallerySectionProps) {
           theme={theme}
         />
 
-        <div className="grid grid-cols-2 gap-3 sm:gap-3.5">
+        <div
+          className={
+            images.length === 1
+              ? 'mx-auto max-w-xs'
+              : 'grid grid-cols-2 gap-3 sm:gap-3.5'
+          }
+        >
           {images.map((image, index) => (
             <motion.button
               key={image.id}

@@ -46,10 +46,11 @@ function PersonCard({
     >
       {(!studio || photo) && (
         <motion.div
-          className="relative mb-5 rounded-t-[999px] rounded-b-[28px] border p-2"
+          className="relative mb-5 border p-2"
           style={{
-            borderColor: alpha(theme.colors.secondary, '70'),
-            backgroundColor: alpha(theme.colors.secondary, '0e'),
+            borderRadius: '999px 999px 28px 28px',
+            borderColor: alpha(theme.colors.secondary, '75'),
+            backgroundColor: alpha(theme.colors.secondary, '10'),
           }}
           initial={reduced ? undefined : { scale: 0.9 }}
           whileInView={{ scale: 1 }}
@@ -61,8 +62,11 @@ function PersonCard({
           }}
         >
           <div
-            className="h-48 w-36 overflow-hidden rounded-t-[999px] rounded-b-[22px] sm:h-52 sm:w-40"
-            style={{ backgroundColor: alpha(theme.colors.secondary, '1f') }}
+            className="h-48 w-36 overflow-hidden sm:h-52 sm:w-40"
+            style={{
+              borderRadius: '999px 999px 22px 22px',
+              backgroundColor: alpha(theme.colors.secondary, '1f'),
+            }}
           >
             {photo ? (
               // eslint-disable-next-line @next/next/no-img-element
