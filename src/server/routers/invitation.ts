@@ -1,3 +1,4 @@
+import { designSchema, validSettings } from '@/lib/studio';
 import { z } from 'zod';
 import { TRPCError } from '@trpc/server';
 import { nanoid } from 'nanoid';
@@ -97,6 +98,8 @@ export const invitationRouter = router({
     .input(
       z.object({
         templateId: z.string().optional(),
+        design: designSchema.optional(),
+        weddingDate: z.iso.date().optional(),
         brideName: z.string().max(120).default(''),
         groomName: z.string().max(120).default(''),
         slug: z.string().max(80).optional(),
@@ -130,6 +133,12 @@ export const invitationRouter = router({
         data: {
           userId: ctx.session.user.id,
           slug: finalSlug,
+          weddingDate: input.weddingDate
+            ? new Date(input.weddingDate)
+            : undefined,
+          ...(input.design && {
+            settings: JSON.stringify({ design: input.design }),
+          }),
           templateId: input.templateId,
           brideName: input.brideName,
           groomName: input.groomName,
@@ -211,7 +220,11 @@ export const invitationRouter = router({
          * counts checked below. The count limits alone would still allow a
          * single event with a megabyte-long address.
          */
-        settings: z.string().max(20_000).optional(),
+        settings: z
+          .string()
+          .max(80_000)
+          .refine(validSettings, 'Pengaturan desain tidak valid')
+          .optional(),
         events: z.string().max(20_000).optional(),
         bankAccounts: z.string().max(10_000).optional(),
         galleryImages: z.string().max(60_000).optional(),
@@ -267,7 +280,8 @@ export const invitationRouter = router({
         }
       }
 
-      let parsedWeddingDate: Date | undefined;
+      let parsedWeddingDate: Date | null | undefined =
+        weddingDate === '' ? null : undefined;
       if (weddingDate) {
         parsedWeddingDate = new Date(weddingDate);
         if (Number.isNaN(parsedWeddingDate.getTime())) {

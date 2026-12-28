@@ -1,3 +1,4 @@
+import { designSchema } from '@/lib/studio';
 import { z } from 'zod';
 
 export const eventSchema = z.object({
@@ -33,6 +34,7 @@ export const loveStorySchema = z.object({
 });
 
 export const invitationSettingsSchema = z.object({
+  design: designSchema.optional(),
   primaryColor: z.string().optional(),
   secondaryColor: z.string().optional(),
   fontFamily: z.string().optional(),
@@ -52,7 +54,10 @@ export const createInvitationSchema = z.object({
   templateId: z.string().optional(),
   brideName: z.string().min(1, 'Nama mempelai wanita wajib diisi'),
   groomName: z.string().min(1, 'Nama mempelai pria wajib diisi'),
-  slug: z.string().min(1).regex(/^[a-z0-9-]+$/, 'Slug hanya boleh huruf kecil, angka, dan strip'),
+  slug: z
+    .string()
+    .min(1)
+    .regex(/^[a-z0-9-]+$/, 'Slug hanya boleh huruf kecil, angka, dan strip'),
 });
 
 export const updateInvitationSchema = z.object({
@@ -64,7 +69,10 @@ export const updateInvitationSchema = z.object({
   bridePhoto: z.string().optional(),
   groomPhoto: z.string().optional(),
   weddingDate: z.string().optional(),
-  slug: z.string().regex(/^[a-z0-9-]+$/).optional(),
+  slug: z
+    .string()
+    .regex(/^[a-z0-9-]+$/)
+    .optional(),
   quote: z.string().optional(),
   dressCode: z.string().optional(),
   streamingUrl: z.string().optional(),

@@ -3,7 +3,8 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { signOut } from 'next-auth/react';
-import { LogOut, Heart } from 'lucide-react';
+import { Wordmark } from '@/components/ui/wordmark';
+import { LogOut } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { dashboardNav } from '@/config/navigation';
 import { Button } from '@/components/ui/button';
@@ -38,10 +39,9 @@ export function DashboardSidebarContent({
   return (
     <div className="flex h-full flex-col">
       <div className="flex h-14 shrink-0 items-center gap-2 px-5 lg:h-16 lg:px-6">
-        <Heart className="h-5 w-5 shrink-0 text-primary lg:h-6 lg:w-6" />
-        <span className="truncate text-lg font-bold text-primary lg:text-xl">
-          WedInvite
-        </span>
+        <Link href="/dashboard">
+          <Wordmark className="text-xl" />
+        </Link>
       </div>
 
       <Separator />
@@ -89,7 +89,9 @@ export function DashboardSidebarContent({
             <p className="truncate text-sm font-medium">
               {user.name || 'Pengguna'}
             </p>
-            <p className="truncate text-xs text-muted-foreground">{user.email}</p>
+            <p className="truncate text-xs text-muted-foreground">
+              {user.email}
+            </p>
           </div>
         </div>
         <Button

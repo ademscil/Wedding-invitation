@@ -3,7 +3,8 @@
 import { useState, useEffect } from 'react';
 import { usePathname } from 'next/navigation';
 import Link from 'next/link';
-import { Menu, X, Heart } from 'lucide-react';
+import { Wordmark } from '@/components/ui/wordmark';
+import { Menu, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { DashboardSidebarContent } from './sidebar';
@@ -106,11 +107,14 @@ export function DashboardShell({ user, children }: DashboardShellProps) {
             aria-expanded={mobileOpen}
             onClick={() => setMobileOpen((open) => !open)}
           >
-            {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            {mobileOpen ? (
+              <X className="h-5 w-5" />
+            ) : (
+              <Menu className="h-5 w-5" />
+            )}
           </Button>
           <Link href="/dashboard" className="flex items-center gap-2">
-            <Heart className="h-5 w-5 text-primary" />
-            <span className="text-base font-bold text-primary">WedInvite</span>
+            <Wordmark className="text-xl" />
           </Link>
         </header>
 

@@ -1,5 +1,7 @@
 'use client';
 
+import { readDesign } from '@/lib/studio';
+import { Board } from '@/components/studio/artboard';
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -33,6 +35,7 @@ interface InvitationCardProps {
   invitation: {
     id: string;
     slug: string;
+    settings?: string;
     brideName: string;
     groomName: string;
     weddingDate: Date | string | null;
@@ -47,6 +50,7 @@ interface InvitationCardProps {
 }
 
 export function InvitationCard({ invitation }: InvitationCardProps) {
+  const design = readDesign(invitation.settings);
   const router = useRouter();
   const utils = trpc.useUtils();
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
@@ -96,12 +100,27 @@ export function InvitationCard({ invitation }: InvitationCardProps) {
     <Card className="group overflow-hidden transition-shadow hover:shadow-md">
       {/* Template thumbnail placeholder */}
       <div className="relative h-40 bg-gradient-to-br from-primary/10 to-primary/5">
-        <div className="flex h-full items-center justify-center">
-          <Heart className="h-12 w-12 text-primary/30" />
-        </div>
+        {design ? (
+          <div className="mx-auto w-[90px]">
+            <Board page={design.cover} details={invitation} />
+          </div>
+        ) : invitation.template?.thumbnail ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={invitation.template.thumbnail}
+            alt=""
+            className="h-full w-full object-cover"
+          />
+        ) : (
+          <div className="flex h-full items-center justify-center">
+            <Heart className="h-12 w-12 text-primary/30" />
+          </div>
+        )}
         <div className="absolute right-2 top-2">
           <Badge
-            variant={invitation.status === 'PUBLISHED' ? 'success' : 'secondary'}
+            variant={
+              invitation.status === 'PUBLISHED' ? 'success' : 'secondary'
+            }
             className="text-xs"
           >
             {statusConfig.label}
@@ -145,9 +164,7 @@ export function InvitationCard({ invitation }: InvitationCardProps) {
         <Button
           variant="ghost"
           size="sm"
-          onClick={() =>
-            router.push(`/dashboard/invitations/${invitation.id}`)
-          }
+          onClick={() => router.push(`/dashboard/invitations/${invitation.id}`)}
         >
           <Edit className="mr-1 h-3.5 w-3.5" />
           Edit

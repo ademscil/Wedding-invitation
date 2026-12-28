@@ -1,3 +1,4 @@
+import { Wordmark } from '@/components/ui/wordmark';
 import Link from 'next/link';
 import { siteConfig } from '@/config/site';
 
@@ -7,6 +8,7 @@ import { siteConfig } from '@/config/site';
  * product asking for money.
  */
 const productLinks = [
+  { label: 'Studio desain', href: '/templates/studio' },
   { label: 'Template', href: '/#template' },
   { label: 'Fitur', href: '/#fitur' },
   { label: 'Harga', href: '/pricing' },
@@ -44,8 +46,8 @@ export function Footer() {
         <div className="grid grid-cols-2 gap-8 md:grid-cols-4">
           {/* Brand */}
           <div className="col-span-2 md:col-span-1">
-            <Link href="/" className="font-display text-2xl font-bold text-white">
-              WedInvite
+            <Link href="/">
+              <Wordmark className="text-white" />
             </Link>
             <p className="mt-3 text-sm text-primary-300">
               Platform undangan pernikahan digital premium. Buat momen spesial

@@ -5,18 +5,18 @@
 
 @layer base {
   :root {
-    --background: 30 25% 98%;
-    --foreground: 20 12% 15%;
-    --card: 30 25% 98%;
+    --background: 45 20% 98%;
+    --foreground: 159 22% 15%;
+    --card: 0 0% 100%;
     --card-foreground: 20 12% 15%;
     --popover: 0 0% 100%;
     --popover-foreground: 20 12% 15%;
-    --muted: 30 15% 93%;
-    --muted-foreground: 20 8% 45%;
-    --border: 30 15% 88%;
-    --input: 30 15% 88%;
-    --ring: 22 21% 45%;
-    --radius: 0.5rem;
+    --muted: 140 14% 94%;
+    --muted-foreground: 150 7% 37%;
+    --border: 145 11% 87%;
+    --input: 145 11% 80%;
+    --ring: 158 40% 34%;
+    --radius: 0.875rem;
   }
 
   * {
@@ -31,6 +31,8 @@
     scroll-behavior: smooth;
   }
 
+  :focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 3px; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
   ::selection {
     @apply bg-secondary/30 text-foreground;
   }

@@ -1,3 +1,4 @@
+import { Wordmark } from '@/components/ui/wordmark';
 import { redirect } from 'next/navigation';
 import { getServerSession } from 'next-auth';
 import Link from 'next/link';
@@ -29,9 +30,7 @@ export default async function AdminLayout({
         {/* Sidebar — wide screens */}
         <aside className="hidden w-56 shrink-0 flex-col border-r bg-card lg:flex">
           <div className="border-b p-4">
-            <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
-              WedInvite Admin
-            </p>
+            <Wordmark admin className="text-lg" />
           </div>
           <AdminSidebarNav />
           <div className="border-t p-3">

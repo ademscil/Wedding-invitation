@@ -2,12 +2,14 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
+import { Wordmark } from '@/components/ui/wordmark';
 import { Menu, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
 const navLinks = [
-  { label: 'Template', href: '/#template' },
+  { label: 'Studio', href: '/templates/studio' },
+  { label: 'Koleksi', href: '/#template' },
   { label: 'Fitur', href: '/#fitur' },
   { label: 'Harga', href: '/#harga' },
   { label: 'FAQ', href: '/#faq' },
@@ -29,12 +31,12 @@ export function Navbar() {
         'fixed top-0 z-50 w-full transition-all duration-300',
         scrolled
           ? 'border-b border-primary-100 bg-white/95 shadow-sm backdrop-blur-sm'
-          : 'bg-transparent'
+          : 'bg-[#faf8f1]'
       )}
     >
       <nav className="mx-auto flex max-w-7xl items-center justify-between px-4 py-4 sm:px-6 lg:px-8">
-        <Link href="/" className="font-display text-2xl font-bold text-primary">
-          WedInvite
+        <Link href="/">
+          <Wordmark />
         </Link>
 
         {/* Desktop links */}
@@ -55,7 +57,7 @@ export function Navbar() {
           <Button variant="ghost" asChild>
             <Link href="/login">Masuk</Link>
           </Button>
-          <Button asChild>
+          <Button className="rounded-full px-5" asChild>
             <Link href="/register">Buat Undangan</Link>
           </Button>
         </div>

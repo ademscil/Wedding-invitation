@@ -12,6 +12,7 @@ export type InvitationWithRelations = Invitation & {
 };
 
 export type InvitationSettings = {
+  design?: import('@/lib/studio').Design;
   primaryColor?: string;
   secondaryColor?: string;
   fontFamily?: string;

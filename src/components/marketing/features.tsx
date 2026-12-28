@@ -15,18 +15,21 @@ import {
 const features = [
   {
     icon: Palette,
-    title: 'Template Premium',
-    description: 'Pilihan template elegan yang bisa disesuaikan dengan tema pernikahan Anda.',
+    title: 'Studio desain',
+    description:
+      'Atur lapisan teks dan gambar, animasi WebP, serta kelopak dan bintang 3D.',
   },
   {
     icon: ClipboardCheck,
     title: 'RSVP Online',
-    description: 'Kelola konfirmasi kehadiran tamu secara real-time dengan mudah.',
+    description:
+      'Kelola konfirmasi kehadiran tamu secara real-time dengan mudah.',
   },
   {
     icon: Wallet,
     title: 'Amplop Digital',
-    description: 'Terima hadiah secara digital melalui berbagai metode pembayaran.',
+    description:
+      'Terima hadiah secara digital melalui berbagai metode pembayaran.',
   },
   {
     icon: Image,
@@ -67,7 +70,10 @@ const itemVariants = {
 
 export function Features() {
   return (
-    <section id="fitur" className="scroll-mt-20 bg-white px-4 py-20 sm:px-6 lg:px-8">
+    <section
+      id="fitur"
+      className="scroll-mt-20 bg-white px-4 py-20 sm:px-6 lg:px-8"
+    >
       <div className="mx-auto max-w-7xl">
         <div className="text-center">
           <h2 className="font-display text-3xl font-bold text-primary-800 sm:text-4xl">
@@ -98,7 +104,9 @@ export function Features() {
               <h3 className="mt-4 font-display text-lg font-semibold text-primary-800">
                 {feature.title}
               </h3>
-              <p className="mt-2 text-sm text-primary-600">{feature.description}</p>
+              <p className="mt-2 text-sm text-primary-600">
+                {feature.description}
+              </p>
             </motion.div>
           ))}
         </motion.div>

@@ -1,4 +1,5 @@
 'use client';
+import { Wordmark } from '@/components/ui/wordmark';
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -69,9 +70,7 @@ export function AdminTopNav() {
   return (
     <div className="sticky top-0 z-30 border-b bg-white/95 backdrop-blur lg:hidden">
       <div className="flex items-center justify-between gap-3 px-4 py-2.5">
-        <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
-          WedInvite Admin
-        </p>
+        <Wordmark admin className="text-base" />
         <Link
           href="/dashboard"
           className="flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground"

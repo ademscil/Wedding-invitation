@@ -1,6 +1,9 @@
 'use client';
 
-import { useState, useEffect, useMemo } from 'react';
+import { Board } from '@/components/studio/artboard';
+import { preset, readDesign, type Design } from '@/lib/studio';
+import dynamic from 'next/dynamic';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import {
   Save,
@@ -51,6 +54,10 @@ import type {
  * under the older field names.
  */
 type EventItem = InvitationEvent;
+const Editor = dynamic(
+  () => import('@/components/studio/editor').then((m) => m.Editor),
+  { ssr: false, loading: () => <p>Menyiapkan kanvas…</p> }
+);
 
 /** Stable id for a newly added row, so React keys never collide. */
 function newId(prefix: string): string {
@@ -85,9 +92,7 @@ function CollapsibleSection({
           <ChevronRight className="h-5 w-5 text-muted-foreground" />
         )}
       </button>
-      {open && (
-        <CardContent className="border-t pt-6">{children}</CardContent>
-      )}
+      {open && <CardContent className="border-t pt-6">{children}</CardContent>}
     </Card>
   );
 }
@@ -108,6 +113,10 @@ export default function InvitationDetailPage() {
     trpc.template.list.useQuery();
   const utils = trpc.useUtils();
 
+  const [studio, setStudio] = useState(false);
+  const [design, setDesign] = useState<Design>();
+  const loaded = useRef<string>();
+  const submitted = useRef<string>('');
   // Form state
   const [brideName, setBrideName] = useState('');
   const [groomName, setGroomName] = useState('');
@@ -162,6 +171,7 @@ export default function InvitationDetailPage() {
     bankAccounts,
     galleryImages,
     loveStory,
+    design,
   });
 
   const isDirty = savedSnapshot !== null && formSnapshot !== savedSnapshot;
@@ -173,7 +183,9 @@ export default function InvitationDetailPage() {
 
   // Populate form when data loads
   useEffect(() => {
-    if (invitation) {
+    if (invitation && loaded.current !== invitation.id) {
+      loaded.current = invitation.id;
+      setDesign(readDesign(invitation.settings));
       setBrideName(invitation.brideName || '');
       setGroomName(invitation.groomName || '');
       setSelectedTemplateId(invitation.templateId || null);
@@ -192,7 +204,9 @@ export default function InvitationDetailPage() {
 
       setMusicUrl(parseSettings(invitation.settings).musicUrl || '');
       setVideoUrl(parseSettings(invitation.settings).videoUrl || '');
-      setShowInSearch(parseSettings(invitation.settings).showInSearch !== false);
+      setShowInSearch(
+        parseSettings(invitation.settings).showInSearch !== false
+      );
       setEvents(parseEvents(invitation.events));
       setBankAccounts(parseBankAccounts(invitation.bankAccounts));
       setGalleryImages(parseGalleryImages(invitation.galleryImages));
@@ -217,11 +231,9 @@ export default function InvitationDetailPage() {
     onSuccess: () => {
       toast.success('Undangan berhasil disimpan');
       // What was just saved is the new baseline, so the page stops warning.
-      setSavedSnapshot(formSnapshot);
+      setSavedSnapshot(submitted.current);
+      utils.invitation.list.invalidate();
       utils.invitation.getById.invalidate({ id });
-    },
-    onError: () => {
-      toast.error('Gagal menyimpan undangan');
     },
   });
 
@@ -235,22 +247,27 @@ export default function InvitationDetailPage() {
     },
   });
 
-  const handleSave = () => {
-    updateMutation.mutate({
+  const save = async (next?: Design) => {
+    submitted.current = JSON.stringify({
+      ...JSON.parse(formSnapshot),
+      design: next,
+    });
+    await updateMutation.mutateAsync({
       id,
       brideName,
       groomName,
       templateId: selectedTemplateId || undefined,
-      brideParents: brideParents || undefined,
-      groomParents: groomParents || undefined,
-      weddingDate: weddingDate || undefined,
-      quote: quote || undefined,
-      dressCode: dressCode || undefined,
-      streamingUrl: streamingUrl || undefined,
-      bridePhoto: bridePhoto || undefined,
-      groomPhoto: groomPhoto || undefined,
+      brideParents,
+      groomParents,
+      weddingDate,
+      quote,
+      dressCode,
+      streamingUrl,
+      bridePhoto,
+      groomPhoto,
       settings: JSON.stringify({
-        ...(invitation ? JSON.parse(invitation.settings || '{}') : {}),
+        ...parseSettings(invitation?.settings),
+        design: next,
         musicUrl: musicUrl || undefined,
         videoUrl: videoUrl || undefined,
         showInSearch,
@@ -262,10 +279,13 @@ export default function InvitationDetailPage() {
     });
   };
 
+  const handleSave = () =>
+    save(design).catch((err) => {
+      toast.error(err.message || 'Gagal menyimpan undangan');
+    });
   const handleTogglePublish = () => {
     if (!invitation) return;
-    const newStatus =
-      invitation.status === 'PUBLISHED' ? 'DRAFT' : 'PUBLISHED';
+    const newStatus = invitation.status === 'PUBLISHED' ? 'DRAFT' : 'PUBLISHED';
     statusMutation.mutate({ id, status: newStatus });
   };
 
@@ -298,7 +318,9 @@ export default function InvitationDetailPage() {
   const removeEvent = (index: number) =>
     setEvents(events.filter((_, i) => i !== index));
   const updateEvent = (index: number, field: keyof EventItem, value: string) =>
-    setEvents(events.map((e, i) => (i === index ? { ...e, [field]: value } : e)));
+    setEvents(
+      events.map((e, i) => (i === index ? { ...e, [field]: value } : e))
+    );
 
   // Bank account helpers
   const addBankAccount = () =>
@@ -319,19 +341,30 @@ export default function InvitationDetailPage() {
 
   // Gallery helpers
   const addGalleryImage = () =>
-    setGalleryImages([...galleryImages, { id: newId('image'), url: '', caption: undefined }]);
+    setGalleryImages([
+      ...galleryImages,
+      { id: newId('image'), url: '', caption: undefined },
+    ]);
   const removeGalleryImage = (index: number) =>
     setGalleryImages(galleryImages.filter((_, i) => i !== index));
   const updateGalleryImage = (index: number, value: string) =>
     setGalleryImages(
-      galleryImages.map((img, i) => (i === index ? { ...img, url: value } : img))
+      galleryImages.map((img, i) =>
+        i === index ? { ...img, url: value } : img
+      )
     );
 
   // Love story helpers
   const addLoveStoryEntry = () =>
     setLoveStory([
       ...loveStory,
-      { id: newId('story'), year: '', title: '', description: '', image: undefined },
+      {
+        id: newId('story'),
+        year: '',
+        title: '',
+        description: '',
+        image: undefined,
+      },
     ]);
   const removeLoveStoryEntry = (index: number) =>
     setLoveStory(loveStory.filter((_, i) => i !== index));
@@ -381,13 +414,53 @@ export default function InvitationDetailPage() {
     return (
       <div className="flex flex-col items-center justify-center py-20">
         <h2 className="mb-2 text-xl font-semibold">Undangan tidak ditemukan</h2>
-        <Button variant="outline" onClick={() => router.push('/dashboard/invitations')}>
+        <Button
+          variant="outline"
+          onClick={() => router.push('/dashboard/invitations')}
+        >
           Kembali ke Daftar Undangan
         </Button>
       </div>
     );
   }
 
+  const currentDesign = design ?? preset();
+  if (studio)
+    return (
+      <Editor
+        initial={currentDesign}
+        invitation={{
+          ...invitation,
+          template:
+            templates?.find((t) => t.id === selectedTemplateId) ??
+            invitation.template,
+          brideName,
+          groomName,
+          bridePhoto,
+          groomPhoto,
+          brideParents,
+          groomParents,
+          dressCode,
+          streamingUrl,
+          quote,
+          weddingDate: weddingDate ? new Date(weddingDate) : null,
+          events: JSON.stringify(events),
+          bankAccounts: JSON.stringify(bankAccounts),
+          galleryImages: JSON.stringify(galleryImages),
+          loveStory: JSON.stringify(loveStory),
+          settings: JSON.stringify({
+            ...parseSettings(invitation.settings),
+            musicUrl,
+            videoUrl,
+          }),
+        }}
+        onClose={() => setStudio(false)}
+        onSave={async (next) => {
+          await save(next);
+          setDesign(next);
+        }}
+      />
+    );
   return (
     <div className="mx-auto max-w-4xl space-y-6">
       {/* Header */}
@@ -423,9 +496,7 @@ export default function InvitationDetailPage() {
             Salin Link
           </Button>
           <Button
-            variant={
-              invitation.status === 'PUBLISHED' ? 'outline' : 'default'
-            }
+            variant={invitation.status === 'PUBLISHED' ? 'outline' : 'default'}
             size="sm"
             onClick={handleTogglePublish}
             disabled={statusMutation.isLoading}
@@ -445,12 +516,57 @@ export default function InvitationDetailPage() {
         </div>
       </div>
 
+      <Card className="flex items-center gap-5 overflow-hidden bg-primary-50 p-4 sm:gap-8">
+        <div className="w-[25%] max-w-32 shrink-0 overflow-hidden rounded-lg shadow-md">
+          <Board
+            page={currentDesign.cover}
+            details={{ brideName, groomName, weddingDate }}
+          />
+        </div>
+        <div className="space-y-3">
+          <h2 className="font-display text-2xl text-primary-800">
+            Studio desain
+          </h2>
+          <p className="text-sm text-primary-700">
+            Atur sampul, isi, dan penutup. Tambahkan foto, WebP bergerak, dan
+            efek 3D. Menyimpan di studio juga menyimpan data formulir.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              disabled={updateMutation.isLoading}
+              onClick={() => setStudio(true)}
+            >
+              Edit di kanvas
+            </Button>
+            {design && (
+              <Button
+                variant="outline"
+                onClick={() => {
+                  if (
+                    window.confirm(
+                      'Lepas desain kanvas dan kembali ke template klasik saat disimpan?'
+                    )
+                  )
+                    setDesign(undefined);
+                }}
+              >
+                Pakai template klasik
+              </Button>
+            )}
+          </div>
+          {!design && (
+            <p className="text-xs text-muted-foreground">
+              Contoh sampul. Template klasik tetap aktif sampai desain disimpan.
+            </p>
+          )}
+        </div>
+      </Card>
       {/* Share link */}
       <Card>
         <CardContent className="flex items-center gap-3 p-4">
           <code className="flex-1 truncate rounded bg-muted px-3 py-2 text-sm">
-            {typeof window !== 'undefined' ? window.location.origin : ''}
-            /{invitation.slug}
+            {typeof window !== 'undefined' ? window.location.origin : ''}/
+            {invitation.slug}
           </code>
           <Button
             variant="outline"
@@ -481,7 +597,9 @@ export default function InvitationDetailPage() {
               className="mt-1 h-4 w-4 shrink-0 rounded border-input"
             />
             <span className="text-sm">
-              <span className="font-medium">Tampilkan di hasil pencarian Google</span>
+              <span className="font-medium">
+                Tampilkan di hasil pencarian Google
+              </span>
               <span className="mt-1 block text-muted-foreground">
                 Undangan Anda memuat alamat, tanggal, dan nomor rekening.
                 Matikan jika Anda hanya ingin undangan dibuka lewat tautan yang
@@ -532,7 +650,10 @@ export default function InvitationDetailPage() {
         </CollapsibleSection>
 
         {/* Template */}
-        <CollapsibleSection title="Template" defaultOpen>
+        <CollapsibleSection
+          title={design ? 'Tema warna isi' : 'Template'}
+          defaultOpen
+        >
           {templatesLoading ? (
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {Array.from({ length: 3 }).map((_, i) => (
@@ -625,9 +746,7 @@ export default function InvitationDetailPage() {
             {events.map((event, index) => (
               <div key={index} className="space-y-3 rounded-lg border p-4">
                 <div className="flex items-center justify-between">
-                  <span className="text-sm font-medium">
-                    Acara {index + 1}
-                  </span>
+                  <span className="text-sm font-medium">Acara {index + 1}</span>
                   <Button
                     type="button"
                     variant="ghost"
@@ -654,13 +773,17 @@ export default function InvitationDetailPage() {
                     label="Mulai"
                     type="time"
                     value={event.startTime}
-                    onChange={(e) => updateEvent(index, 'startTime', e.target.value)}
+                    onChange={(e) =>
+                      updateEvent(index, 'startTime', e.target.value)
+                    }
                   />
                   <Input
                     label="Selesai"
                     type="time"
                     value={event.endTime ?? ''}
-                    onChange={(e) => updateEvent(index, 'endTime', e.target.value)}
+                    onChange={(e) =>
+                      updateEvent(index, 'endTime', e.target.value)
+                    }
                   />
                 </div>
                 <Input
@@ -673,7 +796,9 @@ export default function InvitationDetailPage() {
                   label="Alamat lengkap"
                   placeholder="Jl. Mawar No. 1, Jakarta Selatan"
                   value={event.address}
-                  onChange={(e) => updateEvent(index, 'address', e.target.value)}
+                  onChange={(e) =>
+                    updateEvent(index, 'address', e.target.value)
+                  }
                 />
                 <Input
                   label="Link Google Maps (opsional)"
@@ -807,10 +932,16 @@ export default function InvitationDetailPage() {
           <div className="space-y-6">
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2">
-                <label className="text-sm font-medium">Foto Mempelai Pria</label>
+                <label className="text-sm font-medium">
+                  Foto Mempelai Pria
+                </label>
                 {groomPhoto && (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={groomPhoto} alt="Foto mempelai pria" className="h-32 w-32 rounded-lg object-cover" />
+                  <img
+                    src={groomPhoto}
+                    alt="Foto mempelai pria"
+                    className="h-32 w-32 rounded-lg object-cover"
+                  />
                 )}
                 <ThemedUploadButton
                   label="Upload Foto"
@@ -825,10 +956,16 @@ export default function InvitationDetailPage() {
                 />
               </div>
               <div className="space-y-2">
-                <label className="text-sm font-medium">Foto Mempelai Wanita</label>
+                <label className="text-sm font-medium">
+                  Foto Mempelai Wanita
+                </label>
                 {bridePhoto && (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={bridePhoto} alt="Foto mempelai wanita" className="h-32 w-32 rounded-lg object-cover" />
+                  <img
+                    src={bridePhoto}
+                    alt="Foto mempelai wanita"
+                    className="h-32 w-32 rounded-lg object-cover"
+                  />
                 )}
                 <ThemedUploadButton
                   label="Upload Foto"
@@ -951,11 +1088,7 @@ export default function InvitationDetailPage() {
                 />
               </div>
             ))}
-            <Button
-              type="button"
-              variant="outline"
-              onClick={addLoveStoryEntry}
-            >
+            <Button type="button" variant="outline" onClick={addLoveStoryEntry}>
               <Plus className="mr-2 h-4 w-4" />
               Tambah Cerita
             </Button>
@@ -966,10 +1099,10 @@ export default function InvitationDetailPage() {
       {/* Save Button */}
       <div className="sticky bottom-4 flex items-center justify-end gap-3">
         {/*
-          * Says out loud that there is work in progress. The guard alone is
-          * invisible until you try to leave, by which point a prompt out of
-          * nowhere is startling rather than helpful.
-          */}
+         * Says out loud that there is work in progress. The guard alone is
+         * invisible until you try to leave, by which point a prompt out of
+         * nowhere is startling rather than helpful.
+         */}
         {isDirty && !updateMutation.isLoading && (
           <span className="rounded-full bg-amber-100 px-3 py-1.5 text-xs font-medium text-amber-900 shadow-sm dark:bg-amber-900/40 dark:text-amber-100">
             Belum disimpan

@@ -1,3 +1,5 @@
+import { Wordmark } from '@/components/ui/wordmark';
+import Link from 'next/link';
 import { Providers } from '@/components/providers/TRPCProvider';
 import { CardTransition } from '@/components/ui/page-transition';
 
@@ -15,6 +17,9 @@ export default function AuthLayout({
     <Providers>
       <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-primary-50 via-white to-secondary-50 px-4 py-8">
         <div className="w-full max-w-md">
+          <Link className="mb-6 flex justify-center" href="/">
+            <Wordmark />
+          </Link>
           <CardTransition>{children}</CardTransition>
         </div>
       </div>
