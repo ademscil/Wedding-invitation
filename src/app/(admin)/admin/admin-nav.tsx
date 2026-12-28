@@ -10,6 +10,7 @@ import {
   MessageSquare,
   ArrowLeft,
   Tag,
+  BookOpenText,
 } from 'lucide-react';
 import { Wordmark } from '@/components/ui/wordmark';
 import { cn } from '@/lib/utils';
@@ -21,6 +22,7 @@ export const adminNav = [
   { title: 'Template', href: '/admin/templates', icon: FileText },
   { title: 'Ucapan', href: '/admin/wishes', icon: MessageSquare },
   { title: 'Promo', href: '/admin/promos', icon: Tag },
+  { title: 'Konten', href: '/admin/content', icon: BookOpenText },
 ];
 
 function useIsActive() {

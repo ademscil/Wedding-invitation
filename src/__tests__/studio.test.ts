@@ -68,4 +68,77 @@ describe('Studio documents', () => {
       })
     ).toBe('Arga & Kirana | 20 Agustus 2028 | {pria}');
   });
+  it('supports extended Studio customization fields and validates extraPages & ornaments', () => {
+    const base = preset('taman');
+    const extended = {
+      ...base,
+      openingEyebrow: 'Taman Jawa',
+      openingTitle: 'Bismillahirrahmanirrahim',
+      openingBody: 'Dengan memohon rahmat dan ridha-Nya.',
+      buttonY: 12,
+      buttonStyle: 'glass' as const,
+      eventsStyle: 'timeline' as const,
+      cover: {
+        ...base.cover,
+        layers: [
+          ...base.cover.layers,
+          {
+            ...base.cover.layers[0],
+            id: 'orn-1',
+            kind: 'ornament' as const,
+            ornament: 'divider' as const,
+            strokeWidth: 1.5,
+            shadow: true,
+          },
+          {
+            ...base.cover.layers[0],
+            id: 'arch-1',
+            kind: 'arch' as const,
+            strokeColor: '#986431',
+            strokeWidth: 2,
+          },
+        ],
+      },
+      extraPages: [
+        {
+          id: 'pg-custom',
+          title: 'Doa & Harapan',
+          background: '#faf7ee',
+          shade: 0,
+          effect: 'none' as const,
+          layers: [],
+        },
+      ],
+    };
+    expect(designSchema.safeParse(extended).success).toBe(true);
+    expect(
+      designSchema.safeParse({
+        ...base,
+        cover: {
+          ...base.cover,
+          layers: [
+            {
+              ...base.cover.layers[0],
+              id: 'bad-orn',
+              kind: 'ornament',
+              ornament: undefined,
+            },
+          ],
+        },
+      }).success
+    ).toBe(false);
+    const legacy = {
+      version: 1,
+      collection: 'taman',
+      cover: base.cover,
+      closing: base.closing,
+      order: base.order,
+      hidden: base.hidden,
+      button: base.button,
+      buttonColor: base.buttonColor,
+      buttonText: base.buttonText,
+      heading: base.heading,
+    };
+    expect(designSchema.safeParse(legacy).success).toBe(true);
+  });
 });

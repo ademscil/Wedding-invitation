@@ -3,6 +3,12 @@ import { useState, type ReactNode } from 'react';
 import {
   ArrowDown,
   ArrowUp,
+  AlignLeft,
+  AlignCenterHorizontal,
+  AlignRight,
+  AlignCenterVertical,
+  Bold,
+  Italic,
   Eye,
   EyeOff,
   Link2,
@@ -10,6 +16,7 @@ import {
   LockOpen,
   Trash2,
   Copy,
+  CopyPlus,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -21,6 +28,9 @@ import {
   fonts,
   motions,
   effects,
+  ornaments,
+  buttonStyles,
+  eventStyles,
   imageSource,
   sections,
   fillText,
@@ -28,6 +38,7 @@ import {
   type Design,
   type Details,
   type Artboard,
+  type Ornament,
 } from '@/lib/studio';
 
 export function Tool({
@@ -214,6 +225,9 @@ export function BoardOptions({
   update,
   cover,
   upload,
+  extraTitle,
+  onExtraTitleChange,
+  onDeleteExtra,
 }: {
   page: Artboard;
   patch: (v: Partial<Artboard>) => void;
@@ -221,9 +235,37 @@ export function BoardOptions({
   update: (v: Partial<Design>) => void;
   cover: boolean;
   upload: boolean;
+  extraTitle?: string;
+  onExtraTitleChange?: (title: string) => void;
+  onDeleteExtra?: () => void;
 }) {
   return (
     <>
+      {onExtraTitleChange && (
+        <Group title="Halaman tambahan">
+          <label className="grid gap-1">
+            Judul halaman
+            <input
+              aria-label="Judul halaman tambahan"
+              value={extraTitle ?? ''}
+              maxLength={60}
+              onChange={(e) => onExtraTitleChange(e.target.value)}
+            />
+          </label>
+          {onDeleteExtra && (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              className="gap-2 text-red-700 hover:bg-red-50 hover:text-red-800"
+              onClick={onDeleteExtra}
+            >
+              <Trash2 size={14} />
+              Hapus halaman ini
+            </Button>
+          )}
+        </Group>
+      )}
       <Group title="Suasana">
         <Select
           label="Efek latar"
@@ -276,6 +318,19 @@ export function BoardOptions({
             maxLength={42}
             onChange={(e) => update({ button: e.target.value })}
           />
+          <Select
+            label="Gaya tombol"
+            items={buttonStyles}
+            value={design.buttonStyle ?? 'solid'}
+            set={(buttonStyle) => update({ buttonStyle })}
+          />
+          <Slider
+            label="Jarak dari bawah (%)"
+            min={2}
+            max={45}
+            value={design.buttonY ?? 6}
+            set={(buttonY) => update({ buttonY })}
+          />
           <Color
             label="Tombol"
             value={design.buttonColor}
@@ -298,15 +353,20 @@ export function LayerOptions({
   duplicate,
   remove,
   upload,
+  copyLabel,
+  onCopyToOtherPage,
 }: {
   item: Layer;
   patch: (p: Partial<Layer>) => void;
   duplicate: () => void;
   remove: () => void;
   upload: boolean;
+  copyLabel?: string;
+  onCopyToOtherPage?: () => void;
 }) {
   const text = item.kind === 'text',
-    image = item.kind === 'image';
+    image = item.kind === 'image',
+    isOrnament = item.kind === 'ornament';
   return (
     <>
       <div className="flex items-center justify-between border-b px-4 py-2">
@@ -326,6 +386,20 @@ export function LayerOptions({
           </Tool>
         </div>
       </div>
+      {onCopyToOtherPage && copyLabel && (
+        <div className="border-b px-4 py-2">
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            className="w-full gap-2 text-xs"
+            onClick={onCopyToOtherPage}
+          >
+            <CopyPlus size={14} />
+            {copyLabel}
+          </Button>
+        </div>
+      )}
       <fieldset disabled={item.locked} className="min-w-0 disabled:opacity-50">
         {text && (
           <Group title="Tipografi">
@@ -356,6 +430,30 @@ export function LayerOptions({
               value={item.font}
               set={(font) => patch({ font })}
             />
+            <div className="flex items-center gap-1">
+              <Tool
+                label="Tebal"
+                active={!!item.bold}
+                action={() => patch({ bold: !item.bold })}
+              >
+                <Bold />
+              </Tool>
+              <Tool
+                label="Miring"
+                active={!!item.italic}
+                action={() => patch({ italic: !item.italic })}
+              >
+                <Italic />
+              </Tool>
+              <label className="ml-auto flex cursor-pointer items-center gap-1.5 text-xs">
+                <input
+                  type="checkbox"
+                  checked={!!item.shadow}
+                  onChange={(e) => patch({ shadow: e.target.checked })}
+                />
+                Bayangan
+              </label>
+            </div>
             <Select
               label="Perataan"
               items={{ left: 'Kiri', center: 'Tengah', right: 'Kanan' }}
@@ -381,6 +479,56 @@ export function LayerOptions({
               value={item.color}
               set={(color) => patch({ color })}
             />
+            <Slider
+              label="Tebal garis tepi"
+              max={8}
+              step={0.5}
+              value={item.strokeWidth ?? 0}
+              set={(strokeWidth) =>
+                patch({
+                  strokeWidth,
+                  strokeColor: item.strokeColor ?? '#ffffff',
+                })
+              }
+            />
+            {(item.strokeWidth ?? 0) > 0 && (
+              <Color
+                label="Warna tepi"
+                value={item.strokeColor ?? '#ffffff'}
+                set={(strokeColor) => patch({ strokeColor })}
+              />
+            )}
+          </Group>
+        )}
+        {isOrnament && (
+          <Group title="Ornamen">
+            <Select
+              label="Motif"
+              items={ornaments as Record<Ornament, string>}
+              value={item.ornament ?? 'divider'}
+              set={(ornament) => patch({ ornament })}
+            />
+            <Color
+              label="Warna"
+              value={item.color}
+              set={(color) => patch({ color })}
+            />
+            <Slider
+              label="Tebal garis"
+              min={0.5}
+              max={4}
+              step={0.1}
+              value={item.strokeWidth ?? 1.6}
+              set={(strokeWidth) => patch({ strokeWidth })}
+            />
+            <label className="flex cursor-pointer items-center gap-1.5 text-xs">
+              <input
+                type="checkbox"
+                checked={!!item.shadow}
+                onChange={(e) => patch({ shadow: e.target.checked })}
+              />
+              Bayangan halus
+            </label>
           </Group>
         )}
         {image && (
@@ -422,12 +570,58 @@ export function LayerOptions({
           )}
         </Group>
         <Group title="Posisi & ukuran">
-          {!text && !image && (
-            <Color
-              label="Warna"
-              value={item.color}
-              set={(color) => patch({ color })}
-            />
+          <div className="flex items-center justify-between rounded-lg border p-1">
+            <Tool label="Rata kiri" action={() => patch({ x: Math.max(0, Math.round(item.width / 2) + 16) })}>
+              <AlignLeft />
+            </Tool>
+            <Tool label="Tengah horizontal" action={() => patch({ x: 180 })}>
+              <AlignCenterHorizontal />
+            </Tool>
+            <Tool label="Rata kanan" action={() => patch({ x: Math.min(360, 360 - Math.round(item.width / 2) - 16) })}>
+              <AlignRight />
+            </Tool>
+            <Tool label="Tengah vertikal" action={() => patch({ y: 320 })}>
+              <AlignCenterVertical />
+            </Tool>
+          </div>
+          {!text && !image && !isOrnament && (
+            <>
+              <Color
+                label="Warna"
+                value={item.color}
+                set={(color) => patch({ color })}
+              />
+              {item.kind !== 'line' && (
+                <>
+                  <Slider
+                    label="Tebal bingkai"
+                    max={12}
+                    value={item.strokeWidth ?? 0}
+                    set={(strokeWidth) =>
+                      patch({
+                        strokeWidth,
+                        strokeColor: item.strokeColor ?? '#986431',
+                      })
+                    }
+                  />
+                  {(item.strokeWidth ?? 0) > 0 && (
+                    <Color
+                      label="Warna bingkai"
+                      value={item.strokeColor ?? '#986431'}
+                      set={(strokeColor) => patch({ strokeColor })}
+                    />
+                  )}
+                  <label className="flex cursor-pointer items-center gap-1.5 text-xs">
+                    <input
+                      type="checkbox"
+                      checked={!!item.shadow}
+                      onChange={(e) => patch({ shadow: e.target.checked })}
+                    />
+                    Bayangan halus
+                  </label>
+                </>
+              )}
+            </>
           )}
           <div className="grid grid-cols-2 gap-2">
             {(
@@ -571,12 +765,15 @@ export function Stack({
               name={
                 l.kind === 'text'
                   ? fillText(l.text, details) || 'Teks'
-                  : {
-                      box: 'Kotak',
-                      image: 'Gambar',
-                      oval: 'Oval',
-                      line: 'Garis',
-                    }[l.kind]
+                  : l.kind === 'ornament'
+                    ? ornaments[l.ornament ?? 'divider']
+                    : {
+                        box: 'Kotak',
+                        image: 'Gambar',
+                        oval: 'Oval',
+                        line: 'Garis',
+                        arch: 'Lengkung',
+                      }[l.kind]
               }
               selected={l.id === selected}
               select={() => pick(l.id)}
@@ -607,12 +804,48 @@ export function BodyOptions({
 }) {
   return (
     <>
+      <Group title="Sapaan pembuka">
+        <label className="grid gap-1">
+          Label atas (opsional)
+          <input
+            value={design.openingEyebrow ?? ''}
+            maxLength={80}
+            placeholder="Mis. Taman Jawa"
+            onChange={(e) => update({ openingEyebrow: e.target.value })}
+          />
+        </label>
+        <label className="grid gap-1">
+          Salam pembuka
+          <input
+            value={design.openingTitle ?? ''}
+            maxLength={120}
+            placeholder="Mis. Dengan penuh rasa syukur"
+            onChange={(e) => update({ openingTitle: e.target.value })}
+          />
+        </label>
+        <label className="grid gap-1">
+          Kalimat pengantar
+          <textarea
+            rows={3}
+            maxLength={400}
+            value={design.openingBody ?? ''}
+            placeholder="Kosongkan semua bila tidak ingin menampilkan sapaan pembuka."
+            onChange={(e) => update({ openingBody: e.target.value })}
+          />
+        </label>
+      </Group>
       <Group title="Gaya isi">
         <Select
           label="Judul"
           items={fonts}
           value={design.heading}
           set={(heading) => update({ heading })}
+        />
+        <Select
+          label="Tampilan acara"
+          items={eventStyles}
+          value={design.eventsStyle ?? 'cards'}
+          set={(eventsStyle) => update({ eventsStyle })}
         />
         <Color
           label="Utama"

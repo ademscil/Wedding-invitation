@@ -1,6 +1,6 @@
 import React from 'react';
 import crypto from 'crypto';
-import { notFound } from 'next/navigation';
+import { notFound, permanentRedirect } from 'next/navigation';
 import { headers } from 'next/headers';
 import type { Metadata } from 'next';
 import { prisma } from '@/lib/db';
@@ -158,9 +158,33 @@ interface InvitationViewProps {
 export async function InvitationView({ lookup, personalLink }: InvitationViewProps) {
   const invitation = await getInvitationBy(lookup);
   const session = await getServerSession(authOptions).catch(() => null);
-  const isOwner = Boolean(session?.user?.id && invitation?.userId === session.user.id);
 
-  if (!invitation) notFound();
+  if (!invitation) {
+    const redirectRow = await prisma.invitationSlugRedirect
+      .findUnique({
+        where: { oldSlug: lookup.slug },
+        include: {
+          invitation: { select: { slug: true, status: true, expiresAt: true } },
+        },
+      })
+      .catch(() => null);
+
+    if (
+      redirectRow?.invitation &&
+      redirectRow.invitation.status === 'PUBLISHED' &&
+      (!redirectRow.invitation.expiresAt ||
+        redirectRow.invitation.expiresAt.getTime() >= Date.now())
+    ) {
+      const target = personalLink
+        ? `/${redirectRow.invitation.slug}/to/${encodeURIComponent(personalLink)}`
+        : `/${redirectRow.invitation.slug}`;
+      permanentRedirect(target);
+    }
+
+    notFound();
+  }
+
+  const isOwner = Boolean(session?.user?.id && invitation.userId === session.user.id);
   if (!isLive(invitation) && !isOwner) notFound();
 
   const guest = personalLink ? await resolveGuest(invitation.id, personalLink) : null;

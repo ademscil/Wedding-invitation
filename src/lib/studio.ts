@@ -44,10 +44,33 @@ export type Section = keyof typeof sections;
 export const sectionKeys = Object.keys(sections) as Section[];
 export const fonts = {
   serif: 'Playfair Display',
+  cormorant: 'Cormorant Garamond',
+  lora: 'Lora',
   script: 'Great Vibes',
+  dancing: 'Dancing Script',
   sans: 'Jakarta Sans',
+  montserrat: 'Montserrat',
   classic: 'Georgia',
 };
+export const ornaments = {
+  divider: 'Pembatas Garis',
+  crest: 'Monogram Bingkai',
+  'arch-frame': 'Bingkai Lengkung',
+  'floral-sprig': 'Ranting Bunga',
+  heart: 'Hati',
+  'star-cluster': 'Rasi Bintang',
+} as const;
+export type Ornament = keyof typeof ornaments;
+export const ornamentKeys = Object.keys(ornaments) as Ornament[];
+export const buttonStyles = {
+  solid: 'Solid',
+  outline: 'Garis Luar',
+  glass: 'Kaca Transparan',
+} as const;
+export const eventStyles = {
+  cards: 'Kartu',
+  timeline: 'Linimasa',
+} as const;
 export const motions = {
   none: 'Diam',
   rise: 'Naik',
@@ -80,7 +103,8 @@ export const imageSource = z
     }
   }, 'Gunakan URL gambar HTTPS');
 const color = z.string().regex(/^#[0-9a-f]{6}$/i);
-export const MAX_LAYERS = 24;
+export const MAX_LAYERS = 40;
+export const MAX_EXTRA_PAGES = 4;
 export const layerSchema = z
   .object({
     id: z.string().regex(/^[\w-]{1,50}$/),
@@ -95,19 +119,26 @@ export const layerSchema = z
     motion: z.enum(Object.keys(motions) as (keyof typeof motions)[]),
     duration: z.number().min(0.2).max(10),
     delay: z.number().min(0).max(10),
-    kind: z.enum(['text', 'image', 'oval', 'box', 'line']),
+    kind: z.enum(['text', 'image', 'oval', 'box', 'line', 'arch', 'ornament']),
     src: imageSource.optional(),
+    ornament: z.enum(ornamentKeys).optional(),
     fit: z.enum(['cover', 'contain']),
     round: z.number().min(0).max(50),
     text: z.string().max(350),
     font: z.enum(Object.keys(fonts) as (keyof typeof fonts)[]),
     size: z.number().min(8).max(140),
     color,
+    strokeColor: color.optional(),
+    strokeWidth: z.number().min(0).max(20).optional(),
+    shadow: z.boolean().optional(),
+    bold: z.boolean().optional(),
+    italic: z.boolean().optional(),
     align: z.enum(['left', 'center', 'right']),
     spacing: z.number().min(0).max(12),
   })
   .strict()
-  .refine((l) => l.kind !== 'image' || !!l.src);
+  .refine((l) => l.kind !== 'image' || !!l.src)
+  .refine((l) => l.kind !== 'ornament' || !!l.ornament);
 const pageSchema = z
   .object({
     background: color,
@@ -118,6 +149,12 @@ const pageSchema = z
       .array(layerSchema)
       .max(MAX_LAYERS)
       .refine((items) => new Set(items.map((i) => i.id)).size === items.length),
+  })
+  .strict();
+export const extraPageSchema = pageSchema
+  .extend({
+    id: z.string().regex(/^[\w-]{1,50}$/),
+    title: z.string().trim().min(1).max(60),
   })
   .strict();
 export const designSchema = z
@@ -134,14 +171,26 @@ export const designSchema = z
     button: z.string().trim().min(1).max(42),
     buttonColor: color,
     buttonText: color,
+    buttonY: z.number().min(2).max(45).optional(),
+    buttonStyle: z.enum(['solid', 'outline', 'glass']).optional(),
     heading: z.enum(Object.keys(fonts) as (keyof typeof fonts)[]),
     primary: color.optional(),
     secondary: color.optional(),
+    openingEyebrow: z.string().max(80).optional(),
+    openingTitle: z.string().max(120).optional(),
+    openingBody: z.string().max(400).optional(),
+    eventsStyle: z.enum(['cards', 'timeline']).optional(),
+    extraPages: z
+      .array(extraPageSchema)
+      .max(MAX_EXTRA_PAGES)
+      .refine((arr) => new Set(arr.map((p) => p.id)).size === arr.length)
+      .optional(),
   })
   .strict()
-  .refine((d) => JSON.stringify(d).length <= 60000, 'Desain terlalu besar');
+  .refine((d) => JSON.stringify(d).length <= 120000, 'Desain terlalu besar');
 export type Design = z.infer<typeof designSchema>;
 export type Artboard = Design['cover'];
+export type ExtraPage = z.infer<typeof extraPageSchema>;
 export type Layer = z.infer<typeof layerSchema>;
 export type Details = {
   brideName: string;
@@ -266,7 +315,15 @@ export function preset(collection: Collection = 'taman'): Design {
     button: 'Buka Undangan',
     buttonColor: dark ? accent : ink,
     buttonText: dark ? paper : '#ffffff',
+    buttonY: 6,
+    buttonStyle: 'solid',
     heading: 'serif',
+    openingEyebrow: collections[collection].label,
+    openingTitle: 'Dengan penuh rasa syukur',
+    openingBody:
+      'Tanpa mengurangi rasa hormat, kami mengundang Bapak/Ibu/Saudara/i untuk hadir dan memberikan doa restu pada hari bahagia kami.',
+    eventsStyle: 'cards',
+    extraPages: [],
     cover: {
       ...base,
       layers: [

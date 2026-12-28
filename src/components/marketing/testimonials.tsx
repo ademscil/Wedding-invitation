@@ -2,35 +2,11 @@
 
 import { motion } from 'framer-motion';
 import { Star } from 'lucide-react';
+import type { PublicTestimonial } from '@/lib/marketing-content';
 
-const testimonials = [
-  {
-    name: 'Rina & Andi',
-    role: 'Pengantin · Jakarta',
-    quote:
-      'WedInvite memudahkan kami menyusun undangan digital yang hangat dan rapi. Tamu-tamu kami terkesan saat membuka sampul dan animasinya.',
-    rating: 5,
-    initials: 'RA',
-  },
-  {
-    name: 'Sari & Budi',
-    role: 'Pengantin · Bandung',
-    quote:
-      'Fitur RSVP online dan ringkasan kehadiran sangat membantu kami mengatur porsi katering tanpa rekap manual di chat.',
-    rating: 5,
-    initials: 'SB',
-  },
-  {
-    name: 'Maya & Dimas',
-    role: 'Pengantin · Surabaya',
-    quote:
-      'Kami hemat biaya cetak dan hasilnya terasa seperti undangan butik. Amplop digitalnya juga langsung masuk ke rekening pribadi.',
-    rating: 5,
-    initials: 'MD',
-  },
-];
+export function Testimonials({ items }: { items: PublicTestimonial[] }) {
+  if (items.length === 0) return null;
 
-export function Testimonials() {
   return (
     <section className="bg-[#fffefa] px-4 py-20 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-7xl">
@@ -50,9 +26,9 @@ export function Testimonials() {
         </div>
 
         <div className="mt-14 grid gap-6 md:grid-cols-3">
-          {testimonials.map((t, i) => (
+          {items.map((t, i) => (
             <motion.figure
-              key={t.name}
+              key={t.id}
               className="flex flex-col rounded-[22px] border border-[#e6e6dd] bg-[#f8f8f3] p-7 transition-shadow hover:shadow-md"
               initial={{ opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}

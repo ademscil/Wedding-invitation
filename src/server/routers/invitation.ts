@@ -260,7 +260,7 @@ export const invitationRouter = router({
          */
         settings: z
           .string()
-          .max(80_000)
+          .max(150_000)
           .refine(validSettings, 'Pengaturan desain tidak valid')
           .optional(),
         events: z.string().max(20_000).optional(),
@@ -330,13 +330,26 @@ export const invitationRouter = router({
         }
       }
 
-      return ctx.prisma.invitation.update({
-        where: { id },
-        data: {
-          ...data,
-          ...(nextSlug !== undefined && { slug: nextSlug }),
-          weddingDate: parsedWeddingDate,
-        },
+      return ctx.prisma.$transaction(async (tx) => {
+        if (nextSlug !== undefined && nextSlug !== invitation.slug) {
+          await tx.invitationSlugRedirect.deleteMany({
+            where: { oldSlug: nextSlug },
+          });
+          await tx.invitationSlugRedirect.upsert({
+            where: { oldSlug: invitation.slug },
+            create: { oldSlug: invitation.slug, invitationId: id },
+            update: { invitationId: id },
+          });
+        }
+
+        return tx.invitation.update({
+          where: { id },
+          data: {
+            ...data,
+            ...(nextSlug !== undefined && { slug: nextSlug }),
+            weddingDate: parsedWeddingDate,
+          },
+        });
       });
     }),
 

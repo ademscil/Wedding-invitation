@@ -4,6 +4,10 @@ import {
   Plus_Jakarta_Sans,
   Inter,
   Great_Vibes,
+  Cormorant_Garamond,
+  Lora,
+  Dancing_Script,
+  Montserrat,
 } from 'next/font/google';
 import { Toaster } from 'sonner';
 import './globals.css';
@@ -30,6 +34,36 @@ const greatVibes = Great_Vibes({
   subsets: ['latin'],
   variable: '--font-great-vibes',
   weight: '400',
+  display: 'swap',
+});
+
+const cormorant = Cormorant_Garamond({
+  subsets: ['latin'],
+  variable: '--font-cormorant',
+  weight: ['400', '500', '600', '700'],
+  style: ['normal', 'italic'],
+  display: 'swap',
+});
+
+const lora = Lora({
+  subsets: ['latin'],
+  variable: '--font-lora',
+  weight: ['400', '500', '600', '700'],
+  style: ['normal', 'italic'],
+  display: 'swap',
+});
+
+const dancing = Dancing_Script({
+  subsets: ['latin'],
+  variable: '--font-dancing',
+  weight: ['400', '600', '700'],
+  display: 'swap',
+});
+
+const montserrat = Montserrat({
+  subsets: ['latin'],
+  variable: '--font-montserrat',
+  weight: ['400', '500', '600', '700'],
   display: 'swap',
 });
 
@@ -129,7 +163,7 @@ export default function RootLayout({
         />
       </head>
       <body
-        className={`${playfair.variable} ${jakarta.variable} ${inter.variable} ${greatVibes.variable} font-sans antialiased`}
+        className={`${playfair.variable} ${jakarta.variable} ${inter.variable} ${greatVibes.variable} ${cormorant.variable} ${lora.variable} ${dancing.variable} ${montserrat.variable} font-sans antialiased`}
       >
         {children}
         <Toaster position="top-right" richColors />

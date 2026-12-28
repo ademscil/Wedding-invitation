@@ -2,9 +2,16 @@
 
 import { useState, useRef, type ReactNode } from 'react';
 import { gsap } from 'gsap';
-import { MailOpen } from 'lucide-react';
+import { format } from 'date-fns';
+import { id as idLocale } from 'date-fns/locale';
+import { MailOpen, Calendar, Clock, MapPin } from 'lucide-react';
 import type { TemplateProps, TemplateTheme } from '@/templates/types';
-import { parseSettings } from '@/lib/invitation-data';
+import {
+  parseSettings,
+  parseEvents,
+  buildCalendarUrl,
+  coupleNames,
+} from '@/lib/invitation-data';
 import {
   collections,
   type Design,
@@ -28,8 +35,8 @@ import {
   ClassicQuoteCard,
   ClassicDivider,
 } from '../invitation/sections/editorial-frame';
-import { alpha, isDarkSurface } from '../invitation/sections/editorial-helpers';
-import { useReducedMotion } from '../invitation/motion';
+import { alpha, contrastInk, isDarkSurface } from '../invitation/sections/editorial-helpers';
+import { SectionHeading, useReducedMotion } from '../invitation/motion';
 
 type Props = TemplateProps & { design: Design; theme: TemplateTheme };
 
@@ -69,10 +76,33 @@ export function OpenButton({
   guestName?: string;
   onOpen?: () => void;
 }) {
+  const styleVariant = design.buttonStyle ?? 'solid';
+  const bottomPct = design.buttonY ?? 6;
+  const buttonStyleObj =
+    styleVariant === 'outline'
+      ? {
+          color: design.buttonColor,
+          background: 'rgba(255,255,255,0.22)',
+          border: `1.5px solid ${design.buttonColor}`,
+          backdropFilter: 'blur(6px)',
+        }
+      : styleVariant === 'glass'
+        ? {
+            color: design.buttonText,
+            background: alpha(design.buttonColor, 'b8'),
+            border: `1px solid ${alpha(design.buttonText, '45')}`,
+            backdropFilter: 'blur(10px)',
+          }
+        : {
+            color: design.buttonText,
+            background: design.buttonColor,
+          };
+
   return (
     <div
+      style={{ bottom: `${bottomPct}%` }}
       className={
-        'absolute inset-x-0 bottom-[6%] flex flex-col items-center gap-2 ' +
+        'absolute inset-x-0 flex flex-col items-center gap-2 ' +
         (!onOpen ? 'pointer-events-none' : '')
       }
     >
@@ -89,8 +119,7 @@ export function OpenButton({
         disabled={!onOpen}
         onClick={onOpen}
         style={{
-          color: design.buttonText,
-          background: design.buttonColor,
+          ...buttonStyleObj,
           fontSize: '3.5cqw',
           padding: '3.2cqw 6.4cqw',
         }}
@@ -100,6 +129,144 @@ export function OpenButton({
         <span className="break-words">{design.button || 'Buka Undangan'}</span>
       </button>
     </div>
+  );
+}
+
+function TimelineEventsSection({
+  invitation,
+  theme,
+}: {
+  invitation: Props['invitation'];
+  theme: TemplateTheme;
+}) {
+  const events = parseEvents(invitation.events);
+  const couple = coupleNames(invitation);
+  const btnInk = contrastInk(theme.colors.primary);
+
+  if (events.length === 0) return null;
+
+  return (
+    <section
+      className="px-6 py-20"
+      style={{ backgroundColor: theme.colors.background }}
+    >
+      <div className="mx-auto max-w-xl">
+        <SectionHeading
+          title="Acara Pernikahan"
+          subtitle="Rangkaian acara yang akan diselenggarakan"
+          theme={theme}
+        />
+        <ol
+          className="relative space-y-8 border-l pl-6"
+          style={{ borderColor: alpha(theme.colors.secondary, '55') }}
+        >
+          {events.map((event) => {
+            const parsedDate = event.date ? new Date(event.date) : null;
+            const formattedDate =
+              parsedDate && !Number.isNaN(parsedDate.getTime())
+                ? format(parsedDate, 'EEEE, d MMMM yyyy', { locale: idLocale })
+                : event.date;
+            const calendarUrl = buildCalendarUrl(event, couple);
+
+            return (
+              <li key={event.id} className="relative">
+                <span
+                  aria-hidden="true"
+                  className="absolute -left-[31px] top-1.5 h-3.5 w-3.5 rounded-full border-2"
+                  style={{
+                    backgroundColor: theme.colors.background,
+                    borderColor: theme.colors.secondary,
+                  }}
+                />
+                <div
+                  className="rounded-2xl border p-5"
+                  style={{
+                    borderColor: alpha(theme.colors.secondary, '45'),
+                    backgroundColor: alpha(theme.colors.secondary, '0a'),
+                  }}
+                >
+                  <h3
+                    className="text-xl font-medium"
+                    style={{
+                      color: theme.colors.primary,
+                      fontFamily: theme.fonts.heading,
+                    }}
+                  >
+                    {event.name}
+                  </h3>
+                  <div className="mt-2.5 space-y-1.5 text-sm">
+                    <p
+                      className="flex items-center gap-2 font-medium tabular-nums"
+                      style={{ color: theme.colors.text }}
+                    >
+                      <Calendar size={14} aria-hidden="true" style={{ color: theme.colors.secondary }} />
+                      {formattedDate}
+                    </p>
+                    <p
+                      className="flex items-center gap-2 tabular-nums"
+                      style={{ color: theme.colors.textMuted }}
+                    >
+                      <Clock size={14} aria-hidden="true" style={{ color: theme.colors.secondary }} />
+                      {event.startTime}
+                      {event.endTime ? ` – ${event.endTime}` : ' – Selesai'}
+                    </p>
+                    <p
+                      className="flex items-start gap-2 pt-1 font-medium"
+                      style={{ color: theme.colors.text }}
+                    >
+                      <MapPin size={14} aria-hidden="true" className="mt-0.5 shrink-0" style={{ color: theme.colors.primary }} />
+                      <span>
+                        {event.venue}
+                        {event.address?.trim() ? (
+                          <span
+                            className="mt-0.5 block text-xs font-normal leading-relaxed"
+                            style={{ color: theme.colors.textMuted }}
+                          >
+                            {event.address}
+                          </span>
+                        ) : null}
+                      </span>
+                    </p>
+                  </div>
+                  <div className="mt-4 flex flex-wrap gap-2">
+                    {event.mapUrl && (
+                      <a
+                        href={event.mapUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex min-h-9 items-center gap-1.5 rounded-full border px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.12em] transition-opacity hover:opacity-80"
+                        style={{
+                          borderColor: alpha(theme.colors.primary, '80'),
+                          color: theme.colors.primary,
+                        }}
+                      >
+                        <MapPin size={13} aria-hidden="true" />
+                        Maps
+                      </a>
+                    )}
+                    {calendarUrl && (
+                      <a
+                        href={calendarUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex min-h-9 items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.12em] transition-opacity hover:opacity-90"
+                        style={{
+                          backgroundColor: theme.colors.primary,
+                          color: btnInk,
+                        }}
+                      >
+                        <Calendar size={13} aria-hidden="true" />
+                        Simpan Tanggal
+                      </a>
+                    )}
+                  </div>
+                </div>
+              </li>
+            );
+          })}
+        </ol>
+      </div>
+    </section>
   );
 }
 
@@ -154,7 +321,12 @@ export function StudioBody({
     ) : null,
     couple: <CoupleSection {...props} studio />,
     countdown: <CountdownSection {...props} />,
-    events: <EventsSection {...props} />,
+    events:
+      design.eventsStyle === 'timeline' ? (
+        <TimelineEventsSection invitation={invitation} theme={theme} />
+      ) : (
+        <EventsSection {...props} />
+      ),
     info: <WeddingInfoSection {...props} />,
     gallery: <GallerySection {...props} />,
     story: <LoveStorySection {...props} />,
@@ -175,6 +347,12 @@ export function StudioBody({
   const visibleSections = design.order.filter(
     (key) => !design.hidden.includes(key)
   );
+  const openingEyebrow = (design.openingEyebrow ?? '').trim();
+  const openingTitle = (design.openingTitle ?? '').trim();
+  const openingBody = (design.openingBody ?? '').trim();
+  const hasOpeningText = Boolean(openingEyebrow || openingTitle || openingBody);
+  const extraPages = design.extraPages ?? [];
+  const details: Details = { ...invitation, guestName };
 
   return (
     <div
@@ -210,32 +388,38 @@ export function StudioBody({
           />
         )}
 
-        <div className="relative z-10 mx-auto max-w-sm">
-          <p
-            className="text-[10px] font-semibold uppercase tracking-[0.3em]"
-            style={{ color: theme.colors.secondary }}
-          >
-            {collections[design.collection].label}
-          </p>
-          <p
-            className="mt-3 text-4xl leading-snug"
-            style={{
-              color: theme.colors.primary,
-              fontFamily: theme.fonts.script,
-            }}
-          >
-            Bismillahirrahmanirrahim
-          </p>
-          <p
-            className="mx-auto mt-3 text-xs leading-relaxed sm:text-sm"
-            style={{ color: theme.colors.textMuted }}
-          >
-            Assalamu&apos;alaikum Warahmatullahi Wabarakatuh. Dengan memohon
-            rahmat dan ridha Allah SWT, kami bermaksud menyelenggarakan
-            pernikahan putra-putri kami.
-          </p>
-          <ClassicDivider theme={theme} />
-        </div>
+        {hasOpeningText && (
+          <div className="relative z-10 mx-auto max-w-sm">
+            {openingEyebrow && (
+              <p
+                className="text-[10px] font-semibold uppercase tracking-[0.3em]"
+                style={{ color: theme.colors.secondary }}
+              >
+                {openingEyebrow}
+              </p>
+            )}
+            {openingTitle && (
+              <p
+                className="mt-3 text-4xl leading-snug"
+                style={{
+                  color: theme.colors.primary,
+                  fontFamily: theme.fonts.script,
+                }}
+              >
+                {openingTitle}
+              </p>
+            )}
+            {openingBody && (
+              <p
+                className="mx-auto mt-3 text-xs leading-relaxed sm:text-sm"
+                style={{ color: theme.colors.textMuted }}
+              >
+                {openingBody}
+              </p>
+            )}
+            <ClassicDivider theme={theme} />
+          </div>
+        )}
       </div>
 
       {/* Cohesive alternating watercolor section stream */}
@@ -258,6 +442,30 @@ export function StudioBody({
           >
             {blocks[key]}
           </div>
+        ))}
+        {extraPages.map((extra) => (
+          <section
+            key={extra.id}
+            aria-label={extra.title}
+            className="relative"
+            style={{ background: extra.background }}
+          >
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 top-0 z-10 h-16"
+              style={{
+                background: `linear-gradient(180deg, ${theme.colors.background} 0%, transparent 100%)`,
+              }}
+            />
+            <Board page={extra} details={details} play={!isPreview} />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-16"
+              style={{
+                background: `linear-gradient(0deg, ${theme.colors.background} 0%, transparent 100%)`,
+              }}
+            />
+          </section>
         ))}
       </div>
     </div>

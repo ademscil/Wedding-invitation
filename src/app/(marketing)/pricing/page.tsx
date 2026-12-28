@@ -4,6 +4,9 @@ import { ArrowUpRight, Sparkles } from 'lucide-react';
 import { PricingSection } from '@/components/marketing/pricing-section';
 import { FAQ } from '@/components/marketing/faq';
 import { Button } from '@/components/ui/button';
+import { getPublishedFaqs } from '@/lib/marketing-content';
+
+export const revalidate = 60;
 
 export const metadata: Metadata = {
   title: 'Paket & Harga Undangan Digital Pernikahan Mulai Rp 49.000',
@@ -16,10 +19,11 @@ export const metadata: Metadata = {
   },
 };
 
-export default function PricingPage() {
+export default async function PricingPage() {
+  const faqs = await getPublishedFaqs();
+
   return (
     <div className="bg-[#f8f8f3] pt-20">
-      {/* Editorial header matching the landing & dashboard palette */}
       <section className="relative overflow-hidden border-b border-[#e6e6dd] bg-[#faf8f1] px-6 py-16 text-center sm:py-24">
         <div
           aria-hidden="true"
@@ -43,7 +47,7 @@ export default function PricingPage() {
             Studio Desain kanvas maupun 14 template klasik WedInvite.
           </p>
           <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-            <Button asChild size="lg" className="h-11 rounded-full px-6 gap-2">
+            <Button asChild size="lg" className="h-11 gap-2 rounded-full px-6">
               <Link href="/register">
                 Mulai Gratis
                 <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
@@ -53,7 +57,7 @@ export default function PricingPage() {
               asChild
               size="lg"
               variant="outline"
-              className="h-11 rounded-full border-[#c9cec3] bg-[#fffefa] px-6 gap-2"
+              className="h-11 gap-2 rounded-full border-[#c9cec3] bg-[#fffefa] px-6"
             >
               <Link href="/templates/studio">
                 <Sparkles className="h-4 w-4 text-[#987039]" aria-hidden="true" />
@@ -65,7 +69,7 @@ export default function PricingPage() {
       </section>
 
       <PricingSection standalone />
-      <FAQ />
+      <FAQ items={faqs} />
     </div>
   );
 }

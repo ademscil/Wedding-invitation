@@ -2,6 +2,7 @@
 import { useState, useEffect, useRef } from 'react';
 import {
   Download,
+  Upload,
   ArrowLeft,
   Undo2,
   Redo2,
@@ -17,25 +18,34 @@ import {
   Layers,
   SlidersHorizontal,
   Palette,
+  Sparkles,
+  Grid3X3,
+  FilePlus2,
   X,
   Check,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
+import { ModalDialog } from '@/components/ui/modal-dialog';
 import { getTemplateTheme } from '@/templates/registry';
 import type { TemplateProps } from '@/templates/types';
 import {
   collectionKeys,
   collections,
   designSchema,
+  ornaments,
+  ornamentKeys,
   layer,
   preset,
   stock,
   MAX_LAYERS,
+  MAX_EXTRA_PAGES,
   type Details,
   type Design,
   type Artboard,
+  type ExtraPage,
   type Layer,
 } from '@/lib/studio';
 import { exportPoster } from './export';
@@ -61,9 +71,16 @@ type Props = {
   demo?: boolean;
 };
 const pages = { cover: 'Sampul', body: 'Isi', closing: 'Penutup' };
-type Page = keyof typeof pages;
+type SectionId = 'cover' | 'body' | 'closing' | `extra:${string}`;
 function uid() {
   return 'el-' + Math.random().toString(36).slice(2);
+}
+function ArchIcon({ size = 18 }: { size?: number }) {
+  return (
+    <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+      <path d="M5 21V11a7 7 0 0 1 14 0v10H5Z" />
+    </svg>
+  );
 }
 export function Editor({
   initial,
@@ -73,7 +90,7 @@ export function Editor({
   onSave,
   demo,
 }: Props) {
-  const [section, setSection] = useState<Page>('cover');
+  const [section, setSection] = useState<SectionId>('cover');
   const [panel, setPanel] = useState<'tools' | 'props'>('tools');
   const [design, setDesign] = useState(initial);
   const [selected, setSelected] = useState<string>();
@@ -85,6 +102,8 @@ export function Editor({
   });
   const [play, setPlay] = useState(false);
   const [preview, setPreview] = useState(false);
+  const [guides, setGuides] = useState(false);
+  const [confirmExit, setConfirmExit] = useState(false);
   const [saving, setSaving] = useState(false);
   const [zoom, setZoom] = useState(100);
   const [baseline, setBaseline] = useState(JSON.stringify([initial, details]));
@@ -96,13 +115,21 @@ export function Editor({
   });
   const board = useRef<HTMLDivElement>(null);
   const side = useRef<HTMLElement>(null);
+  const importInput = useRef<HTMLInputElement>(null);
   const theme = getTemplateTheme(
     invitation.template?.componentName || 'elegant'
   );
-  const key = section === 'closing' ? 'closing' : 'cover';
-  const page = design[key];
+  const extraPages = design.extraPages ?? [];
+  const activeExtraId = section.startsWith('extra:') ? section.slice(6) : undefined;
+  const activeExtra = activeExtraId
+    ? extraPages.find((p) => p.id === activeExtraId)
+    : undefined;
+  const isClosing = section === 'closing';
+  const key = isClosing ? 'closing' : 'cover';
+  const page: Artboard = activeExtra ?? design[key];
+  const body = section === 'body';
   const item =
-    section === 'body' ? undefined : page.layers.find((t) => t.id === selected);
+    body ? undefined : page.layers.find((t) => t.id === selected);
   const sample = { ...details, guestName };
   const view = {
     design,
@@ -136,7 +163,121 @@ export function Editor({
     setPlay(false);
   }
   function patch(v: Partial<Artboard>, transient = false) {
+    if (activeExtra) {
+      update(
+        {
+          extraPages: extraPages.map((p) =>
+            p.id === activeExtra.id ? { ...p, ...v } : p
+          ),
+        },
+        transient
+      );
+      return;
+    }
     update({ [key]: { ...page, ...v } }, transient);
+  }
+  function addExtraPage() {
+    if (extraPages.length >= MAX_EXTRA_PAGES) {
+      toast.error(`Maksimal ${MAX_EXTRA_PAGES} halaman kanvas tambahan`);
+      return;
+    }
+    const id = 'pg-' + Math.random().toString(36).slice(2, 8);
+    const col = collections[design.collection];
+    const nextPage: ExtraPage = {
+      id,
+      title: `Halaman ${extraPages.length + 1}`,
+      background: col.paper,
+      src: stock(design.collection),
+      shade: 0.08,
+      effect: 'none',
+      layers: [
+        layer(uid(), {
+          text: 'Judul Halaman Baru',
+          y: 220,
+          size: 32,
+          height: 60,
+          color: col.ink,
+          font: 'serif',
+        }),
+        layer(uid(), {
+          text: 'Tambahkan kisah, doa, atau informasi khusus di sini.',
+          y: 300,
+          size: 14,
+          height: 70,
+          width: 280,
+          color: col.ink,
+          font: 'sans',
+          delay: 0.2,
+        }),
+      ],
+    };
+    update({ extraPages: [...extraPages, nextPage] });
+    setSection(`extra:${id}`);
+    setSelected(undefined);
+    setPanel('tools');
+    setPlay(false);
+  }
+  function deleteExtraPage(id: string) {
+    update({ extraPages: extraPages.filter((p) => p.id !== id) });
+    setSection('body');
+    setSelected(undefined);
+  }
+  function copyToOtherPage() {
+    if (!item || body || activeExtra) return;
+    const targetKey = isClosing ? 'cover' : 'closing';
+    const targetPage = design[targetKey];
+    if (targetPage.layers.length >= MAX_LAYERS) {
+      toast.error(`Maksimal ${MAX_LAYERS} elemen per kanvas`);
+      return;
+    }
+    const copied: Layer = { ...item, id: uid(), locked: false, hidden: false };
+    update({
+      [targetKey]: { ...targetPage, layers: [...targetPage.layers, copied] },
+    });
+    toast.success(
+      `Elemen disalin ke ${targetKey === 'cover' ? 'Sampul' : 'Penutup'}`
+    );
+  }
+  function exportJsonTemplate() {
+    const parsed = designSchema.safeParse(design);
+    if (!parsed.success) {
+      toast.error('Desain belum valid untuk diekspor');
+      return;
+    }
+    const blob = new Blob([JSON.stringify(parsed.data, null, 2)], {
+      type: 'application/json',
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `wedinvite-${design.collection}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    toast.success('Templat JSON diunduh');
+  }
+  function importJsonTemplate(file?: File) {
+    if (!file) return;
+    if (file.size > 150_000) {
+      toast.error('Ukuran file JSON maksimal 150 KB');
+      return;
+    }
+    file
+      .text()
+      .then((text) => {
+        const parsed = designSchema.safeParse(JSON.parse(text));
+        if (!parsed.success) {
+          toast.error('Format JSON desain tidak valid');
+          return;
+        }
+        update(parsed.data);
+        setSelected(undefined);
+        setSection('cover');
+        setPlay(false);
+        toast.success('Templat JSON berhasil dimuat');
+      })
+      .catch(() => {
+        toast.error('File JSON gagal dibaca');
+      });
   }
   function change(l: Layer, transient = false) {
     patch(
@@ -151,7 +292,7 @@ export function Editor({
   }
   function add(part: Partial<Layer>) {
     if (page.layers.length >= MAX_LAYERS) {
-      toast.error('Maksimal 24 elemen per kanvas');
+      toast.error(`Maksimal ${MAX_LAYERS} elemen per kanvas`);
       return;
     }
     const l = layer(uid(), {
@@ -178,14 +319,12 @@ export function Editor({
       });
   }
   function close() {
-    if (
-      !saving &&
-      (!dirty ||
-        window.confirm(
-          'Keluar dan buang perubahan studio yang belum disimpan?'
-        ))
-    )
+    if (saving) return;
+    if (!dirty) {
       onClose();
+      return;
+    }
+    setConfirmExit(true);
   }
   async function save() {
     const parsed = designSchema.safeParse(design);
@@ -217,7 +356,8 @@ export function Editor({
   useEffect(() => {
     function keys(e: KeyboardEvent) {
       if (e.key === 'Escape') {
-        if (preview) setPreview(false);
+        if (confirmExit) setConfirmExit(false);
+        else if (preview) setPreview(false);
         else if (play) setPlay(false);
         else if (item) select();
         else close();
@@ -225,6 +365,7 @@ export function Editor({
       }
       if (
         preview ||
+        confirmExit ||
         saving ||
         e.target instanceof HTMLInputElement ||
         e.target instanceof HTMLTextAreaElement ||
@@ -280,15 +421,10 @@ export function Editor({
     };
   });
   const h = history.current;
-  const body = section === 'body';
+  const currentTitle = activeExtra ? activeExtra.title : pages[key];
   return (
     <div className="studio">
-      <header
-        ref={(node) => {
-          if (node) node.inert = preview;
-        }}
-        className="flex min-w-0 items-center gap-1 border-b bg-white px-2 py-3 sm:gap-3 sm:px-5"
-      >
+      <header className="flex min-w-0 items-center gap-1 border-b bg-white px-2 py-3 sm:gap-3 sm:px-5">
         <Tool label="Keluar studio" action={close}>
           <ArrowLeft />
         </Tool>
@@ -334,12 +470,7 @@ export function Editor({
           {saving ? 'Menyimpan…' : 'Simpan'}
         </Button>
       </header>
-      <div
-        ref={(node) => {
-          if (node) node.inert = preview;
-        }}
-        className="studio-layout"
-      >
+      <div className="studio-layout">
         <aside
           className={
             'studio-panel border-r ' + (panel === 'tools' ? 'current' : '')
@@ -394,12 +525,13 @@ export function Editor({
           {!body && (
             <>
               <Group title="Tambah elemen">
-                <div className="grid grid-cols-4 gap-1">
+                <div className="grid grid-cols-5 gap-1">
                   {(
                     [
                       ['text', 'Teks', Type],
                       ['box', 'Kotak', Square],
                       ['oval', 'Oval', Circle],
+                      ['arch', 'Lengkung', ArchIcon],
                       ['line', 'Garis', Minus],
                     ] as const
                   ).map(([kind, name, Icon]) => (
@@ -412,16 +544,50 @@ export function Editor({
                             ? {}
                             : {
                                 kind,
-                                width: 108,
-                                height: kind === 'line' ? 14 : 108,
+                                width: kind === 'arch' ? 140 : 108,
+                                height:
+                                  kind === 'line'
+                                    ? 14
+                                    : kind === 'arch'
+                                      ? 210
+                                      : 108,
                                 motion: 'fade',
                               }
                         )
                       }
-                      className="flex flex-col items-center gap-1 rounded-lg border py-2 hover:bg-primary-50"
+                      className="flex flex-col items-center gap-1 rounded-lg border py-2 text-[10px] hover:bg-primary-50"
                     >
-                      <Icon size={18} />
+                      <Icon size={16} />
                       {name}
+                    </button>
+                  ))}
+                </div>
+                <div className="grid grid-cols-2 gap-1">
+                  {ornamentKeys.map((orn) => (
+                    <button
+                      key={orn}
+                      type="button"
+                      onClick={() =>
+                        add({
+                          kind: 'ornament',
+                          ornament: orn,
+                          width: orn === 'divider' ? 200 : orn === 'arch-frame' ? 200 : 96,
+                          height:
+                            orn === 'divider'
+                              ? 32
+                              : orn === 'arch-frame'
+                                ? 300
+                                : orn === 'floral-sprig'
+                                  ? 64
+                                  : 96,
+                          strokeWidth: 1.6,
+                          motion: 'fade',
+                        })
+                      }
+                      className="flex items-center gap-1.5 rounded-lg border px-2 py-1.5 text-left text-[11px] hover:bg-primary-50"
+                    >
+                      <Sparkles size={12} className="shrink-0 text-primary" />
+                      <span className="truncate">{ornaments[orn]}</span>
                     </button>
                   ))}
                 </div>
@@ -512,12 +678,13 @@ export function Editor({
           </Group>
         </aside>
         <main className="studio-work">
-          <nav className="flex items-center justify-center gap-1 bg-white p-2 shadow-sm">
-            {(Object.keys(pages) as Page[]).map((k) => (
+          <nav className="flex items-center justify-center gap-1 overflow-x-auto bg-white p-2 shadow-sm">
+            {(['cover', 'body'] as const).map((k) => (
               <Button
                 key={k}
                 variant={section === k ? 'secondary' : 'ghost'}
                 size="sm"
+                className="shrink-0"
                 onClick={() => {
                   setSection(k);
                   setSelected(undefined);
@@ -529,6 +696,50 @@ export function Editor({
                 {pages[k]}
               </Button>
             ))}
+            {extraPages.map((ep) => (
+              <Button
+                key={ep.id}
+                variant={section === `extra:${ep.id}` ? 'secondary' : 'ghost'}
+                size="sm"
+                className="max-w-[130px] shrink-0 truncate"
+                onClick={() => {
+                  setSection(`extra:${ep.id}`);
+                  setSelected(undefined);
+                  setPanel('tools');
+                  setPlay(false);
+                  setZoom(100);
+                }}
+              >
+                {ep.title}
+              </Button>
+            ))}
+            <Button
+              variant={section === 'closing' ? 'secondary' : 'ghost'}
+              size="sm"
+              className="shrink-0"
+              onClick={() => {
+                setSection('closing');
+                setSelected(undefined);
+                setPanel('tools');
+                setPlay(false);
+                setZoom(100);
+              }}
+            >
+              {pages.closing}
+            </Button>
+            {extraPages.length < MAX_EXTRA_PAGES && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="shrink-0 gap-1"
+                onClick={addExtraPage}
+                title="Tambah halaman kanvas tambahan"
+              >
+                <FilePlus2 size={14} />
+                <span className="hidden sm:inline">Halaman</span>
+              </Button>
+            )}
           </nav>
           <div className="studio-scroll">
             <div
@@ -548,18 +759,26 @@ export function Editor({
                   page={page}
                   details={sample}
                   play={play}
+                  showGuides={guides && !play}
                   edit={play ? undefined : { selected, select, change }}
                 >
-                  {key === 'cover' && (
+                  {section === 'cover' && (
                     <OpenButton design={design} guestName={guestName} />
                   )}
                 </Board>
               )}
             </div>
           </div>
-          <footer className="flex items-center justify-center gap-2 border-t bg-white p-2">
+          <footer className="flex flex-wrap items-center justify-center gap-1.5 border-t bg-white p-2 sm:gap-2">
             {!body && (
               <>
+                <Tool
+                  label="Garis bantu grid 3×3"
+                  active={guides}
+                  action={() => setGuides((g) => !g)}
+                >
+                  <Grid3X3 />
+                </Tool>
                 <Tool
                   label="Unduh poster PNG"
                   action={() => {
@@ -581,6 +800,7 @@ export function Editor({
                   <Minus />
                 </Tool>
                 <button
+                  type="button"
                   className="w-10 text-xs tabular-nums"
                   onClick={() => setZoom(100)}
                 >
@@ -609,6 +829,27 @@ export function Editor({
                 Pratinjau isi · Formulir dinonaktifkan
               </span>
             )}
+            <div className="flex items-center gap-1 border-l pl-2">
+              <Tool label="Ekspor templat JSON" action={exportJsonTemplate}>
+                <Download />
+              </Tool>
+              <Tool
+                label="Impor templat JSON"
+                action={() => importInput.current?.click()}
+              >
+                <Upload />
+              </Tool>
+              <input
+                ref={importInput}
+                type="file"
+                accept="application/json,.json"
+                className="hidden"
+                onChange={(e) => {
+                  importJsonTemplate(e.target.files?.[0]);
+                  e.target.value = '';
+                }}
+              />
+            </div>
           </footer>
         </main>
         <nav className="studio-mobile">
@@ -649,7 +890,7 @@ export function Editor({
                 onClick={() => select()}
               >
                 <Palette size={16} />
-                Pengaturan {pages[key]}
+                Pengaturan {currentTitle}
                 {item && <X className="ml-auto" size={16} />}
               </button>
               {item ? (
@@ -660,6 +901,14 @@ export function Editor({
                   duplicate={duplicate}
                   remove={remove}
                   upload={!demo}
+                  copyLabel={
+                    activeExtra
+                      ? undefined
+                      : isClosing
+                        ? 'Salin ke Sampul'
+                        : 'Salin ke Penutup'
+                  }
+                  onCopyToOtherPage={activeExtra ? undefined : copyToOtherPage}
                 />
               ) : (
                 <BoardOptions
@@ -667,39 +916,58 @@ export function Editor({
                   patch={patch}
                   design={design}
                   update={update}
-                  cover={key === 'cover'}
+                  cover={section === 'cover'}
                   upload={!demo}
+                  extraTitle={activeExtra?.title}
+                  onExtraTitleChange={
+                    activeExtra
+                      ? (title) =>
+                          update({
+                            extraPages: extraPages.map((p) =>
+                              p.id === activeExtra.id ? { ...p, title } : p
+                            ),
+                          })
+                      : undefined
+                  }
+                  onDeleteExtra={
+                    activeExtra
+                      ? () => deleteExtraPage(activeExtra.id)
+                      : undefined
+                  }
                 />
               )}
             </>
           )}
         </aside>
       </div>
-      {preview && (
+      <ModalDialog
+        open={preview}
+        onOpenChange={setPreview}
+        title="Pratinjau undangan"
+        hideHeader
+        tone="dark"
+        maxWidthClass="max-w-[490px]"
+        className="p-0"
+      >
         <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Pratinjau undangan"
-          className="absolute inset-0 z-[70] overflow-auto bg-[#1b2725]"
+          className="mx-auto max-w-[460px]"
+          style={{ background: design.cover.background }}
         >
-          <Button
-            autoFocus
-            onClick={() => setPreview(false)}
-            variant="outline"
-            size="sm"
-            className="fixed right-2 top-2 z-50 gap-1"
-          >
-            <X size={16} />
-            Tutup pratinjau
-          </Button>
-          <div
-            className="mx-auto max-w-[460px]"
-            style={{ background: design.cover.background }}
-          >
-            <StudioInvitation {...view} />
-          </div>
+          <StudioInvitation {...view} />
         </div>
-      )}
+      </ModalDialog>
+      <ConfirmDialog
+        open={confirmExit}
+        onOpenChange={setConfirmExit}
+        title="Keluar tanpa menyimpan?"
+        description="Perubahan studio yang belum disimpan akan hilang. Anda yakin ingin keluar?"
+        confirmLabel="Buang & keluar"
+        cancelLabel="Tetap mengedit"
+        onConfirm={() => {
+          setConfirmExit(false);
+          onClose();
+        }}
+      />
     </div>
   );
 }

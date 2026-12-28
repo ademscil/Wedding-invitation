@@ -13,6 +13,7 @@ import {
   type Details,
   type Layer,
   type Artboard,
+  type Ornament,
 } from '@/lib/studio';
 import { useReducedMotion } from '@/components/invitation/motion/use-motion-preference';
 
@@ -22,16 +23,118 @@ const Atmosphere = dynamic(
 );
 export const families = {
   serif: 'var(--font-playfair), serif',
+  cormorant: 'var(--font-cormorant), serif',
+  lora: 'var(--font-lora), serif',
   script: 'var(--font-great-vibes), cursive',
+  dancing: 'var(--font-dancing), cursive',
   sans: 'var(--font-jakarta), sans-serif',
+  montserrat: 'var(--font-montserrat), sans-serif',
   classic: 'Georgia, serif',
 };
 const clamp = (n: number, lo: number, hi: number) =>
   Math.max(lo, Math.min(hi, Math.round(n)));
 
+function OrnamentSvg({
+  type,
+  color,
+  strokeWidth = 1.6,
+}: {
+  type: Ornament;
+  color: string;
+  strokeWidth?: number;
+}) {
+  const sw = Math.max(0.8, Math.min(4, strokeWidth || 1.6));
+  switch (type) {
+    case 'divider':
+      return (
+        <svg viewBox="0 0 240 36" className="h-full w-full" aria-hidden="true">
+          <line x1="8" y1="18" x2="96" y2="18" stroke={color} strokeWidth={sw} strokeLinecap="round" />
+          <path d="M120 6 L132 18 L120 30 L108 18 Z" fill="none" stroke={color} strokeWidth={sw} />
+          <circle cx="120" cy="18" r="3" fill={color} />
+          <circle cx="101" cy="18" r="2" fill={color} />
+          <circle cx="139" cy="18" r="2" fill={color} />
+          <line x1="144" y1="18" x2="232" y2="18" stroke={color} strokeWidth={sw} strokeLinecap="round" />
+        </svg>
+      );
+    case 'crest':
+      return (
+        <svg viewBox="0 0 120 120" className="h-full w-full" aria-hidden="true">
+          <circle cx="60" cy="60" r="50" fill="none" stroke={color} strokeWidth={sw} />
+          <circle cx="60" cy="60" r="43" fill="none" stroke={color} strokeWidth={sw * 0.6} strokeDasharray="3 3" />
+          <path d="M60 10 L65 18 L60 24 L55 18 Z" fill={color} />
+          <path d="M60 96 L65 102 L60 110 L55 102 Z" fill={color} />
+          <path d="M10 60 L18 55 L24 60 L18 65 Z" fill={color} />
+          <path d="M96 60 L102 55 L110 60 L102 65 Z" fill={color} />
+        </svg>
+      );
+    case 'arch-frame':
+      return (
+        <svg viewBox="0 0 180 280" className="h-full w-full" preserveAspectRatio="none" aria-hidden="true">
+          <path
+            d="M10 270 V90 A80 80 0 0 1 170 90 V270 Z"
+            fill="none"
+            stroke={color}
+            strokeWidth={sw}
+          />
+          <path
+            d="M18 262 V92 A72 72 0 0 1 162 92 V262 Z"
+            fill="none"
+            stroke={color}
+            strokeWidth={sw * 0.55}
+            opacity="0.7"
+          />
+        </svg>
+      );
+    case 'floral-sprig':
+      return (
+        <svg viewBox="0 0 160 80" className="h-full w-full" aria-hidden="true">
+          <path d="M14 58 Q75 18 146 34" fill="none" stroke={color} strokeWidth={sw} strokeLinecap="round" />
+          <path d="M40 46 Q34 26 52 24 Q52 40 40 46 Z" fill={color} opacity="0.75" />
+          <path d="M74 33 Q76 12 96 16 Q90 32 74 33 Z" fill={color} opacity="0.8" />
+          <path d="M108 29 Q122 14 134 26 Q120 34 108 29 Z" fill={color} opacity="0.7" />
+          <path d="M58 38 Q56 58 72 60 Q72 44 58 38 Z" fill={color} opacity="0.6" />
+          <path d="M98 31 Q96 52 114 54 Q112 38 98 31 Z" fill={color} opacity="0.6" />
+          <circle cx="144" cy="34" r="3.5" fill={color} />
+        </svg>
+      );
+    case 'heart':
+      return (
+        <svg viewBox="0 0 100 100" className="h-full w-full" aria-hidden="true">
+          <path
+            d="M50 86 C20 64 10 44 10 30 C10 17 20 8 32 8 C41 8 47 13 50 20 C53 13 59 8 68 8 C80 8 90 17 90 30 C90 44 80 64 50 86 Z"
+            fill={color}
+          />
+        </svg>
+      );
+    case 'star-cluster':
+      return (
+        <svg viewBox="0 0 120 90" className="h-full w-full" aria-hidden="true">
+          <path d="M60 8 L64 26 L82 30 L64 34 L60 52 L56 34 L38 30 L56 26 Z" fill={color} />
+          <path d="M26 42 L28 52 L38 54 L28 56 L26 66 L24 56 L14 54 L24 52 Z" fill={color} opacity="0.85" />
+          <path d="M96 46 L98 54 L106 56 L98 58 L96 66 L94 58 L86 56 L94 54 Z" fill={color} opacity="0.8" />
+          <circle cx="42" cy="70" r="2.2" fill={color} opacity="0.7" />
+          <circle cx="84" cy="20" r="2.5" fill={color} opacity="0.75" />
+        </svg>
+      );
+  }
+}
+
 function Lettering({ item, text }: { item: Layer; text: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
-  const { width, height, font, color, size, align, spacing } = item;
+  const {
+    width,
+    height,
+    font,
+    color,
+    size,
+    align,
+    spacing,
+    bold,
+    italic,
+    strokeColor,
+    strokeWidth,
+    shadow,
+  } = item;
   useEffect(() => {
     const c = ref.current!;
     const ctx = c.getContext('2d');
@@ -46,32 +149,58 @@ function Lettering({ item, text }: { item: Layer; text: string }) {
       ctx.textBaseline = 'middle';
       ctx.letterSpacing = spacing + 'px';
       const face = getComputedStyle(c).fontFamily;
+      const prefix = `${italic ? 'italic ' : ''}${bold ? '700 ' : ''}`;
       const lines = text.split('\n');
       let px = Math.min(size, height / (lines.length * 1.15));
-      ctx.font = px + 'px ' + face;
+      ctx.font = prefix + px + 'px ' + face;
       const longest = Math.max(
         1,
         ...lines.map((line) => ctx.measureText(line).width)
       );
-      px *= Math.min(1, (width - 6) / longest);
-      ctx.font = px + 'px ' + face;
+      px *= Math.min(1, (width - 8) / longest);
+      ctx.font = prefix + px + 'px ' + face;
+      if (shadow) {
+        ctx.shadowColor = 'rgba(0,0,0,0.32)';
+        ctx.shadowBlur = Math.max(3, px * 0.14);
+        ctx.shadowOffsetY = Math.max(1, px * 0.05);
+      } else {
+        ctx.shadowColor = 'transparent';
+        ctx.shadowBlur = 0;
+        ctx.shadowOffsetY = 0;
+      }
       const x =
-        align === 'center' ? width / 2 : align === 'left' ? 3 : width - 3;
-      lines.forEach((line, i) =>
-        ctx.fillText(
-          line,
-          x,
-          height / 2 + (i - (lines.length - 1) / 2) * px * 1.15,
-          width - 6
-        )
-      );
+        align === 'center' ? width / 2 : align === 'left' ? 4 : width - 4;
+      lines.forEach((line, i) => {
+        const y = height / 2 + (i - (lines.length - 1) / 2) * px * 1.15;
+        if (strokeColor && strokeWidth && strokeWidth > 0) {
+          ctx.lineJoin = 'round';
+          ctx.lineWidth = strokeWidth;
+          ctx.strokeStyle = strokeColor;
+          ctx.strokeText(line, x, y, width - 8);
+        }
+        ctx.fillText(line, x, y, width - 8);
+      });
     };
     draw();
     document.fonts?.ready.then(draw);
     return () => {
       active = false;
     };
-  }, [width, height, font, color, size, align, spacing, text]);
+  }, [
+    width,
+    height,
+    font,
+    color,
+    size,
+    align,
+    spacing,
+    bold,
+    italic,
+    strokeColor,
+    strokeWidth,
+    shadow,
+    text,
+  ]);
   return (
     <canvas
       ref={ref}
@@ -190,11 +319,17 @@ function Animated({
     }, ref);
     return () => ctx.revert();
   }, [play, motion, duration, delay]);
+  const radius =
+    item.kind === 'oval'
+      ? '50%'
+      : item.kind === 'arch'
+        ? '999px 999px 10% 10%'
+        : item.round + '%';
   return (
     <div
       ref={ref}
       className="pointer-events-none relative h-full w-full overflow-hidden"
-      style={{ borderRadius: item.kind === 'oval' ? '50%' : item.round + '%' }}
+      style={{ borderRadius: radius }}
     >
       {children}
     </div>
@@ -211,12 +346,14 @@ export function Board({
   details,
   play = false,
   edit,
+  showGuides = false,
   children,
 }: {
   page: Artboard;
   details: Details;
   play?: boolean;
   edit?: BoardEdit;
+  showGuides?: boolean;
   children?: ReactNode;
 }) {
   const root = useRef<HTMLDivElement>(null);
@@ -301,6 +438,19 @@ export function Board({
         className="pointer-events-none absolute inset-0 bg-black"
         style={{ opacity: page.shade }}
       />
+      {showGuides && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 z-[5]"
+        >
+          <div className="absolute inset-y-0 left-1/3 w-px bg-[#317562]/35" />
+          <div className="absolute inset-y-0 left-2/3 w-px bg-[#317562]/35" />
+          <div className="absolute inset-y-0 left-1/2 w-px border-l border-dashed border-[#317562]/55" />
+          <div className="absolute inset-x-0 top-1/3 h-px bg-[#317562]/35" />
+          <div className="absolute inset-x-0 top-2/3 h-px bg-[#317562]/35" />
+          <div className="absolute inset-x-0 top-1/2 h-px border-t border-dashed border-[#317562]/55" />
+        </div>
+      )}
       {page.layers.map((item) => {
         if (item.hidden) return null;
         const selected = edit?.selected === item.id;
@@ -335,12 +485,43 @@ export function Board({
                     fit={item.fit}
                     still={reduced}
                   />
+                ) : item.kind === 'ornament' && item.ornament ? (
+                  <div
+                    className="h-full w-full"
+                    style={{
+                      filter: item.shadow
+                        ? 'drop-shadow(0 2px 4px rgba(0,0,0,0.28))'
+                        : undefined,
+                    }}
+                  >
+                    <OrnamentSvg
+                      type={item.ornament}
+                      color={item.color}
+                      strokeWidth={item.strokeWidth}
+                    />
+                  </div>
                 ) : (
                   <div
                     className="absolute inset-x-0 top-1/2 -translate-y-1/2"
                     style={{
                       background: item.color,
                       height: item.kind === 'line' ? '1px' : '100%',
+                      borderRadius:
+                        item.kind === 'oval'
+                          ? '50%'
+                          : item.kind === 'arch'
+                            ? '999px 999px 10% 10%'
+                            : item.round + '%',
+                      border:
+                        item.kind !== 'line' &&
+                        item.strokeWidth &&
+                        item.strokeWidth > 0 &&
+                        item.strokeColor
+                          ? `${item.strokeWidth}px solid ${item.strokeColor}`
+                          : undefined,
+                      boxShadow: item.shadow
+                        ? '0 4px 12px rgba(0,0,0,0.22)'
+                        : undefined,
                     }}
                   />
                 )}

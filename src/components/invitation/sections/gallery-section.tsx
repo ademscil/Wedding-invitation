@@ -70,6 +70,8 @@ export function GallerySection({ invitation, theme }: GallerySectionProps) {
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={image.url}
+                width={400}
+                height={500}
                 alt={image.caption || `Foto galeri ${index + 1}`}
                 className={
                   reduced

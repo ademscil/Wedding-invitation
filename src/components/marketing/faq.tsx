@@ -2,60 +2,15 @@
 
 import * as Accordion from '@radix-ui/react-accordion';
 import { ChevronDown } from 'lucide-react';
+import type { PublicFaqItem } from '@/lib/marketing-content';
 
-const faqItems = [
-  {
-    question: 'Apakah WedInvite benar-benar gratis?',
-    answer:
-      'Ya! Paket Gratis kami memungkinkan Anda membuat 1 undangan digital dengan hingga 50 tamu. Untuk fitur lebih lengkap, Anda bisa upgrade ke paket berbayar mulai dari Rp 49.000 kapan saja.',
-  },
-  {
-    question: 'Apa keunggulan paket Starter Rp 49.000 dibandingkan kompetitor?',
-    answer:
-      'Di WedInvite, paket Starter (Rp 49.000 sekali bayar) sudah langsung menyertakan 15 foto galeri prewedding, musik latar kustom, RSVP instan, amplop digital cashless, dan love story. Anda tidak perlu membayar mahal atau terjebak paket murah yang membatasi foto dan musik.',
-  },
-  {
-    question: 'Bagaimana cara kerja fitur QR Code Check-in tamu?',
-    answer:
-      'Setiap tamu memiliki QR Code unik pada undangan digital mereka. Pada hari-H pernikahan, penerima tamu cukup memindai QR Code tersebut langsung dari kamera HP tanpa alat scanner khusus, lengkap dengan informasi nomor meja dan status kehadiran.',
-  },
-  {
-    question: 'Bagaimana cara membagikan undangan ke tamu?',
-    answer:
-      'Setelah undangan selesai, Anda akan mendapatkan tautan unik yang bisa dibagikan melalui WhatsApp, Instagram, email, atau media sosial lainnya. Fitur WhatsApp broadcast kami memungkinkan Anda menyapa tamu dengan nama personal secara otomatis.',
-  },
-  {
-    question: 'Apakah saya bisa mengubah desain dan data setelah dipublikasikan?',
-    answer:
-      'Tentu saja! Anda bisa mengedit konten, foto, dan detail acara kapan saja tanpa batas. Perubahan akan langsung terupdate secara real-time saat tamu membuka tautan undangan Anda.',
-  },
-  {
-    question: 'Bagaimana cara kerja fitur RSVP dan Ucapan?',
-    answer:
-      'Tamu Anda bisa mengonfirmasi kehadiran serta mengirimkan doa restu langsung di undangan digital. Anda dapat memantau rekap data kehadiran secara real-time di dashboard untuk menghitung porsi katering dengan akurat.',
-  },
-  {
-    question: 'Apakah amplop digital aman?',
-    answer:
-      'Sangat aman. Amplop digital dan fitur kado pernikahan terhubung langsung ke rekening bank atau dompet digital (e-wallet) pribadi Anda tanpa perantara pihak ketiga.',
-  },
-  {
-    question: 'Berapa lama undangan aktif?',
-    answer:
-      'Masa aktif disesuaikan dengan kebutuhan Anda: 3 bulan untuk Gratis, 6 bulan untuk Starter (Rp 49rb), 12 bulan untuk Premium (Rp 99rb), dan hingga 2 tahun untuk paket Business.',
-  },
-  {
-    question: 'Apakah undangan bisa dibuka lancar di semua perangkat HP?',
-    answer:
-      'Ya, seluruh template WedInvite dirancang mobile-first, sangat ringan, dan responsif untuk semua merk smartphone Android, iPhone, tablet, hingga laptop.',
-  },
-];
+export function FAQ({ items }: { items: PublicFaqItem[] }) {
+  if (items.length === 0) return null;
 
-export function FAQ() {
   const faqJsonLd = {
     '@context': 'https://schema.org',
     '@type': 'FAQPage',
-    mainEntity: faqItems.map((item) => ({
+    mainEntity: items.map((item) => ({
       '@type': 'Question',
       name: item.question,
       acceptedAnswer: {
@@ -91,10 +46,10 @@ export function FAQ() {
         </div>
 
         <Accordion.Root type="single" collapsible className="mt-12 space-y-3">
-          {faqItems.map((item, i) => (
+          {items.map((item) => (
             <Accordion.Item
-              key={item.question}
-              value={`item-${i}`}
+              key={item.id}
+              value={item.id}
               className="rounded-2xl border border-[#e6e6dd] bg-[#f8f8f3] transition-colors data-[state=open]:border-[#c6a66e]/70 data-[state=open]:bg-[#fffefa]"
             >
               <Accordion.Header>

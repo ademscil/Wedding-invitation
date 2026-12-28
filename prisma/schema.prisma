@@ -120,6 +120,41 @@ model Invitation {
   vendors          Vendor[]
   checklistItems   ChecklistItem[]
   seatingTables    SeatingTable[]
+  slugRedirects    InvitationSlugRedirect[]
+}
+
+model InvitationSlugRedirect {
+  id           String   @id @default(cuid())
+  oldSlug      String   @unique
+  invitationId String
+  createdAt    DateTime @default(now())
+
+  invitation Invitation @relation(fields: [invitationId], references: [id], onDelete: Cascade)
+
+  @@index([invitationId])
+}
+
+model Testimonial {
+  id        String   @id @default(cuid())
+  name      String
+  role      String
+  quote     String
+  rating    Int      @default(5)
+  initials  String
+  sortOrder Int      @default(0)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model FaqItem {
+  id        String   @id @default(cuid())
+  question  String
+  answer    String
+  sortOrder Int      @default(0)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }
 
 model Guest {
