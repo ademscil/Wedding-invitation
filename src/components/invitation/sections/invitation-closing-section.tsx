@@ -5,7 +5,9 @@ import { Heart } from 'lucide-react';
 import type { Invitation } from '@prisma/client';
 import type { TemplateTheme } from '@/templates/types';
 import { coupleNames, coupleInitials } from '@/lib/invitation-data';
+import { APP_NAME } from '@/lib/constants';
 import { useReducedMotion } from '../motion';
+import { alpha } from './editorial-helpers';
 
 interface InvitationClosingSectionProps {
   invitation: Invitation;
@@ -24,30 +26,29 @@ export function InvitationClosingSection({
 
   return (
     <footer
-      className="relative overflow-hidden px-6 pt-16 pb-24 text-center"
+      className="relative overflow-hidden px-6 pb-24 pt-16 text-center"
       style={{
         backgroundColor: theme.colors.background,
         color: theme.colors.text,
       }}
     >
-      {/* Subtle top divider line with soft fade */}
       <div
+        aria-hidden="true"
         className="mx-auto mb-12 h-px max-w-xs"
         style={{
-          background: `linear-gradient(90deg, transparent, ${theme.colors.secondary}60, transparent)`,
+          background: `linear-gradient(90deg, transparent, ${alpha(theme.colors.secondary, '75')}, transparent)`,
         }}
       />
 
       <motion.div
         className="mx-auto max-w-md space-y-6"
-        initial={reduced ? undefined : { opacity: 0, y: 20 }}
+        initial={reduced ? undefined : { opacity: 0, y: 18 }}
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true }}
-        transition={{ duration: 0.8 }}
+        transition={{ duration: 0.75 }}
       >
-        {/* Sincere message */}
         <p
-          className="text-xs sm:text-sm leading-relaxed"
+          className="text-xs leading-relaxed sm:text-sm"
           style={{
             color: theme.colors.textMuted,
             fontFamily: theme.fonts.body,
@@ -60,7 +61,7 @@ export function InvitationClosingSection({
 
         {greeting && (
           <p
-            className="text-xs sm:text-sm italic font-medium"
+            className="text-xs font-medium italic sm:text-sm"
             style={{
               color: theme.colors.secondary,
               fontFamily: theme.fonts.body,
@@ -70,18 +71,17 @@ export function InvitationClosingSection({
           </p>
         )}
 
-        <div className="pt-4 pb-2">
-          {/* Monogram Seal Badge */}
+        <div className="pb-2 pt-3">
           <div
             className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full border shadow-sm"
             style={{
-              borderColor: theme.colors.secondary + '60',
-              backgroundColor: theme.colors.secondary + '15',
+              borderColor: alpha(theme.colors.secondary, '75'),
+              backgroundColor: alpha(theme.colors.secondary, '18'),
               color: theme.colors.primary,
             }}
           >
             <span
-              className="text-lg font-serif tracking-widest"
+              className="text-base tracking-[0.18em]"
               style={{ fontFamily: theme.fonts.heading }}
             >
               {initials}
@@ -89,7 +89,7 @@ export function InvitationClosingSection({
           </div>
 
           <p
-            className="text-xs uppercase tracking-[0.25em]"
+            className="text-[10px] font-semibold uppercase tracking-[0.26em]"
             style={{
               color: theme.colors.textMuted,
               fontFamily: theme.fonts.body,
@@ -98,9 +98,8 @@ export function InvitationClosingSection({
             Kami yang berbahagia
           </p>
 
-          {/* Couple Calligraphy Name */}
           <p
-            className="mt-3 text-3xl sm:text-4xl leading-tight"
+            className="mt-3 text-3xl leading-tight sm:text-4xl"
             style={{
               color: theme.colors.primary,
               fontFamily: theme.fonts.script,
@@ -110,19 +109,21 @@ export function InvitationClosingSection({
           </p>
         </div>
 
-        {/* Parents and Big Families */}
         {(invitation.groomParents || invitation.brideParents) && (
           <div
-            className="mt-6 space-y-3 pt-4 border-t text-xs"
+            className="mt-6 space-y-2 border-t pt-5 text-xs"
             style={{
-              borderColor: theme.colors.secondary + '25',
+              borderColor: alpha(theme.colors.secondary, '30'),
               color: theme.colors.textMuted,
               fontFamily: theme.fonts.body,
             }}
           >
             {invitation.groomParents && (
               <p>
-                <span className="font-semibold text-foreground/80" style={{ color: theme.colors.text }}>
+                <span
+                  className="font-semibold"
+                  style={{ color: theme.colors.text }}
+                >
                   Keluarga Pria:
                 </span>{' '}
                 {invitation.groomParents}
@@ -130,7 +131,10 @@ export function InvitationClosingSection({
             )}
             {invitation.brideParents && (
               <p>
-                <span className="font-semibold text-foreground/80" style={{ color: theme.colors.text }}>
+                <span
+                  className="font-semibold"
+                  style={{ color: theme.colors.text }}
+                >
                   Keluarga Wanita:
                 </span>{' '}
                 {invitation.brideParents}
@@ -139,14 +143,18 @@ export function InvitationClosingSection({
           </div>
         )}
 
-        {/* Subtle Made with Love Branding */}
-        <div className="pt-8 flex items-center justify-center gap-1.5 text-[11px] opacity-60">
-          <span style={{ color: theme.colors.textMuted }}>Dibuat penuh cinta dengan</span>
-          <Heart className="h-3 w-3 fill-current text-rose-500" />
-          <span className="font-medium" style={{ color: theme.colors.text }}>WedInvite</span>
+        <div className="flex items-center justify-center gap-1.5 pt-8 text-[11px] opacity-65">
+          <span style={{ color: theme.colors.textMuted }}>Dibuat dengan</span>
+          <Heart
+            className="h-3 w-3 fill-current"
+            aria-hidden="true"
+            style={{ color: theme.colors.primary }}
+          />
+          <span className="font-semibold" style={{ color: theme.colors.text }}>
+            {APP_NAME}
+          </span>
         </div>
       </motion.div>
     </footer>
   );
 }
-

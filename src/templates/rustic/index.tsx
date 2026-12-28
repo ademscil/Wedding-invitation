@@ -1,9 +1,9 @@
 'use client';
 
 import { useState } from 'react';
-import { motion } from 'framer-motion';
 import type { TemplateProps, TemplateTheme } from '../types';
-import type { InvitationSettings } from '@/types';
+import { parseSettings } from '@/lib/invitation-data';
+import { CoverSection } from '@/components/invitation/sections/cover-section';
 import { CoupleSection } from '@/components/invitation/sections/couple-section';
 import { EventsSection } from '@/components/invitation/sections/events-section';
 import { CountdownSection } from '@/components/invitation/sections/countdown-section';
@@ -17,67 +17,50 @@ import { ShareSection } from '@/components/invitation/sections/share-section';
 import { WeddingInfoSection } from '@/components/invitation/sections/wedding-info-section';
 import { InvitationClosingSection } from '@/components/invitation/sections/invitation-closing-section';
 import { MusicPlayer } from '@/components/invitation/sections/music-player';
+import {
+  ClassicEditorialHero,
+  ClassicQuoteCard,
+  ClassicDivider,
+} from '@/components/invitation/sections/editorial-frame';
+import { resolveTemplateTheme } from '@/components/invitation/sections/editorial-helpers';
 import { Ambience } from '@/components/invitation/motion';
-import { CoverSection } from '@/components/invitation/sections/cover-section';
-
-function parseSettings(settingsJson: string): InvitationSettings {
-  try {
-    return JSON.parse(settingsJson) as InvitationSettings;
-  } catch {
-    return {};
-  }
-}
 
 export const rusticTheme: TemplateTheme = {
   colors: {
     primary: '#5C4033',
-    secondary: '#A0785A',
-    accent: '#8B9D6A',
-    background: '#FDF8F3',
-    text: '#3E2B1F',
-    textMuted: '#7A6048',
+    secondary: '#A68362',
+    accent: '#7D9263',
+    background: '#FBF6EE',
+    text: '#3B2A1E',
+    textMuted: '#7A634C',
   },
   fonts: {
     heading: 'var(--font-playfair), serif',
-    body: 'var(--font-inter), sans-serif',
+    body: 'var(--font-jakarta), sans-serif',
     script: 'var(--font-great-vibes), cursive',
   },
 };
 
-function LeafDivider({ color }: { color: string }) {
-  return (
-    <div className="flex items-center justify-center py-6">
-      <svg width="220" height="32" viewBox="0 0 220 32" fill="none">
-        <path d="M0 16h70M150 16h70" stroke={color} strokeWidth="0.5" opacity="0.4" />
-        {/* Drawn from x=90 so the leaf is centred on the 220-wide box, in line
-            with the rules and the berries either side of it. */}
-        <path d="M90 16c5-8 12-12 20-12s15 4 20 12" fill={color} opacity="0.15" />
-        <path d="M90 16c5 8 12 12 20 12s15-4 20-12" fill={color} opacity="0.15" />
-        <circle cx="78" cy="16" r="2" fill={color} opacity="0.4" />
-        <circle cx="142" cy="16" r="2" fill={color} opacity="0.4" />
-        <circle cx="110" cy="4" r="2.5" fill={color} opacity="0.3" />
-        <circle cx="110" cy="28" r="2.5" fill={color} opacity="0.3" />
-      </svg>
-    </div>
-  );
-}
-
-export function RusticTemplate({ invitation, guestName,
-  personalLink, existingRsvp, isPreview }: TemplateProps) {
+export function RusticTemplate({
+  invitation,
+  guestName,
+  personalLink,
+  existingRsvp,
+  isPreview,
+}: TemplateProps) {
   const settings = parseSettings(invitation.settings);
   const [isOpened, setIsOpened] = useState(isPreview || false);
-
-  const theme: TemplateTheme = {
-    ...rusticTheme,
-    colors: {
-      ...rusticTheme.colors,
-      ...(settings.primaryColor && { primary: settings.primaryColor }),
-      ...(settings.secondaryColor && { secondary: settings.secondaryColor }),
-    },
-  };
+  const theme = resolveTemplateTheme(rusticTheme, settings);
 
   return (
-    <div className="min-h-screen" style={{ backgroundColor: theme.colors.background }}>
+    <div
+      className="min-h-screen"
+      style={{
+        backgroundColor: theme.colors.background,
+        color: theme.colors.text,
+        fontFamily: theme.fonts.body,
+      }}
+    >
       <Ambience theme={theme} particle="leaf" />
       {!isPreview && (
         <CoverSection
@@ -85,93 +68,77 @@ export function RusticTemplate({ invitation, guestName,
           theme={theme}
           guestName={guestName}
           onOpen={() => setIsOpened(true)}
-        particle="leaf"
-          />
-      )}
-
-      {settings.musicUrl && (
-        <MusicPlayer musicUrl={settings.musicUrl} theme={theme} autoPlayOnOpen={isOpened} invitationSlug={invitation.slug}
+          particle="leaf"
+          backdropSrc="/studio/taman.webp"
         />
       )}
 
-      <div className={`transition-opacity duration-1000 ${isOpened ? 'opacity-100' : 'pointer-events-none opacity-0'}`}>
+      {settings.musicUrl && (
+        <MusicPlayer
+          musicUrl={settings.musicUrl}
+          theme={theme}
+          autoPlayOnOpen={isOpened}
+          invitationSlug={invitation.slug}
+        />
+      )}
+
+      <div
+        className={`transition-opacity duration-1000 ${
+          isOpened ? 'opacity-100' : 'pointer-events-none opacity-0'
+        }`}
+      >
+        <ClassicEditorialHero
+          theme={theme}
+          eyebrow="Rustic Garden"
+          title="Merayakan kebersamaan"
+          subtitle="Di bawah langit hangat dan doa terbaik, kami mengundang Anda untuk merayakan hari pernikahan kami."
+          backdropSrc="/studio/taman.webp"
+          showButterfly
+        />
+
         {invitation.quote && (
-          <section className="px-6 py-16" style={{ backgroundColor: theme.colors.secondary + '15' }}>
-            <motion.div
-              className="mx-auto max-w-2xl text-center"
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.8 }}
-            >
-              <LeafDivider color={theme.colors.accent} />
-              <blockquote
-                className="my-6 text-lg italic leading-relaxed"
-                style={{ color: theme.colors.textMuted, fontFamily: theme.fonts.body }}
-              >
-                &ldquo;{invitation.quote}&rdquo;
-              </blockquote>
-              <LeafDivider color={theme.colors.accent} />
-            </motion.div>
-          </section>
+          <ClassicQuoteCard quote={invitation.quote} theme={theme} />
         )}
 
-        <div style={{ backgroundColor: theme.colors.secondary + '10' }}>
-          <CoupleSection invitation={invitation} theme={theme} />
-        </div>
-        <LeafDivider color={theme.colors.accent} />
-
+        <CoupleSection invitation={invitation} theme={theme} />
+        <ClassicDivider theme={theme} />
         <EventsSection invitation={invitation} theme={theme} />
-        <LeafDivider color={theme.colors.accent} />
+        <ClassicDivider theme={theme} />
 
         {settings.showCountdown !== false && (
-          <>
-            <CountdownSection invitation={invitation} theme={theme} />
-            <LeafDivider color={theme.colors.accent} />
-          </>
+          <CountdownSection invitation={invitation} theme={theme} />
         )}
 
         {settings.showLoveStory !== false && (
-          <>
-            <div style={{ backgroundColor: theme.colors.secondary + '10' }}>
-              <LoveStorySection invitation={invitation} theme={theme} />
-            </div>
-            <LeafDivider color={theme.colors.accent} />
-          </>
+          <LoveStorySection invitation={invitation} theme={theme} />
         )}
 
         {settings.showGallery !== false && (
-          <>
-            <GallerySection invitation={invitation} theme={theme} />
-            <LeafDivider color={theme.colors.accent} />
-          </>
+          <GallerySection invitation={invitation} theme={theme} />
         )}
 
-        {/* Prewedding Video */}
         <VideoSection invitation={invitation} theme={theme} />
 
         {settings.showRsvp !== false && (
-          <>
-            <RsvpSection
-              invitation={invitation}
-              theme={theme}
-              guestName={guestName}
-              personalLink={personalLink}
-              existingRsvp={existingRsvp}
-            />
-            <LeafDivider color={theme.colors.accent} />
-          </>
+          <RsvpSection
+            invitation={invitation}
+            theme={theme}
+            guestName={guestName}
+            personalLink={personalLink}
+            existingRsvp={existingRsvp}
+          />
         )}
 
         {settings.showGift !== false && (
-          <>
-            <GiftSection invitation={invitation} theme={theme} />
-            <LeafDivider color={theme.colors.accent} />
-          </>
+          <GiftSection invitation={invitation} theme={theme} />
         )}
 
         {settings.showGuestbook !== false && (
-          <WishesSection invitation={invitation} theme={theme} guestName={guestName} />
+          <WishesSection
+            invitation={invitation}
+            theme={theme}
+            guestName={guestName}
+          />
         )}
 
         <WeddingInfoSection invitation={invitation} theme={theme} />

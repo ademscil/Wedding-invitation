@@ -36,11 +36,40 @@
   ::selection {
     @apply bg-secondary/30 text-foreground;
   }
+
+  /* Native modal dialog scroll containment per modern-web-guidance */
+  dialog:modal {
+    overscroll-behavior: contain;
+  }
+  dialog::backdrop {
+    overflow: hidden;
+    overscroll-behavior: contain;
+    background: rgb(23 47 40 / 0.52);
+    backdrop-filter: blur(4px);
+  }
 }
 
 @layer utilities {
   .text-balance {
     text-wrap: balance;
+  }
+  .wi-scrollbar {
+    scrollbar-width: thin;
+    scrollbar-color: rgb(165 113 59 / 0.35) transparent;
+  }
+  .wi-scrollbar-none {
+    scrollbar-width: none;
+  }
+  .visually-hidden:where(:not(:focus-within, :active)) {
+    position: absolute !important;
+    clip-path: inset(50%) !important;
+    overflow: hidden !important;
+    width: 1px !important;
+    height: 1px !important;
+    margin: -1px !important;
+    padding: 0 !important;
+    border: 0 !important;
+    white-space: nowrap !important;
   }
 }
 

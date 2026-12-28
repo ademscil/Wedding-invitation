@@ -29,8 +29,10 @@ import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ErrorState } from '@/components/ui/error-state';
 import { ThemedUploadButton } from '@/components/ui/upload-button';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 
 import { parseVideoUrl } from '@/lib/video';
+import { generateSlug } from '@/lib/utils';
 import { useUnsavedChanges } from '@/hooks/use-unsaved-changes';
 import { InvitationTabs } from '@/components/dashboard/invitation-tabs';
 import {
@@ -116,11 +118,13 @@ export default function InvitationDetailPage() {
 
   const [studio, setStudio] = useState(false);
   const [design, setDesign] = useState<Design>();
+  const [confirmClassicOpen, setConfirmClassicOpen] = useState(false);
   const loaded = useRef<string>();
   const submitted = useRef<string>('');
   // Form state
   const [brideName, setBrideName] = useState('');
   const [groomName, setGroomName] = useState('');
+  const [slugInput, setSlugInput] = useState('');
   const [selectedTemplateId, setSelectedTemplateId] = useState<string | null>(
     null
   );
@@ -156,6 +160,7 @@ export default function InvitationDetailPage() {
   const formSnapshot = JSON.stringify({
     brideName,
     groomName,
+    slugInput,
     selectedTemplateId,
     brideParents,
     groomParents,
@@ -192,6 +197,7 @@ export default function InvitationDetailPage() {
       setDesign(readDesign(invitation.settings));
       setBrideName(invitation.brideName || '');
       setGroomName(invitation.groomName || '');
+      setSlugInput(invitation.slug || '');
       setSelectedTemplateId(invitation.templateId || null);
       setBrideParents(invitation.brideParents || '');
       setGroomParents(invitation.groomParents || '');
@@ -262,6 +268,9 @@ export default function InvitationDetailPage() {
       id,
       brideName,
       groomName,
+      ...(slugInput.trim() && slugInput.trim() !== invitation?.slug
+        ? { slug: slugInput.trim() }
+        : {}),
       templateId: selectedTemplateId || undefined,
       brideParents,
       groomParents,
@@ -576,16 +585,10 @@ export default function InvitationDetailPage() {
             </Button>
             {design && (
               <Button
+                type="button"
                 variant="outline"
                 className="h-auto whitespace-normal py-2.5"
-                onClick={() => {
-                  if (
-                    window.confirm(
-                      'Lepas desain kanvas dan kembali ke template klasik saat disimpan?'
-                    )
-                  )
-                    setDesign(undefined);
-                }}
+                onClick={() => setConfirmClassicOpen(true)}
               >
                 Pakai template klasik
               </Button>
@@ -652,6 +655,34 @@ export default function InvitationDetailPage() {
                 value={weddingDate}
                 onChange={(e) => setWeddingDate(e.target.value)}
               />
+              <div className="space-y-2 border-t pt-4">
+                <div className="flex flex-wrap items-end gap-2">
+                  <div className="min-w-0 flex-1">
+                    <Input
+                      label="Slug Tautan Undangan"
+                      placeholder="nama-pria-dan-nama-wanita"
+                      value={slugInput}
+                      onChange={(e) => setSlugInput(e.target.value.toLowerCase())}
+                    />
+                  </div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="h-10 rounded-md"
+                    disabled={!groomName.trim() || !brideName.trim()}
+                    onClick={() =>
+                      setSlugInput(
+                        generateSlug(brideName.trim(), groomName.trim()).slice(0, 80).replace(/-+$/, '')
+                      )
+                    }
+                  >
+                    Urutkan Pria &amp; Wanita
+                  </Button>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  Alamat publik: /{slugInput || invitation.slug}. Mengubah slug akan mengganti tautan yang sudah pernah dibagikan.
+                </p>
+              </div>
             </div>
           </CollapsibleSection>
 
@@ -1102,6 +1133,17 @@ export default function InvitationDetailPage() {
           {isDirty ? 'Simpan Perubahan' : 'Tersimpan'}
         </Button>
       </div>
+      <ConfirmDialog
+        open={confirmClassicOpen}
+        onOpenChange={setConfirmClassicOpen}
+        title="Pakai template klasik?"
+        description="Desain kanvas akan dilepas saat perubahan disimpan, dan undangan kembali memakai template klasik."
+        confirmLabel="Ya, pakai klasik"
+        onConfirm={() => {
+          setDesign(undefined);
+          setConfirmClassicOpen(false);
+        }}
+      />
     </div>
   );
 }

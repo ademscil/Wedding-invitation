@@ -5,25 +5,12 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { AlertCircle, ArrowLeft } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
 
-/**
- * NextAuth's own error page reads "Server error — There is a problem with the
- * server configuration. Check the server logs for more information." That is
- * addressed to an operator, not to someone trying to sign in, and it gives
- * them nothing to act on. This replaces it.
- */
 const MESSAGES: Record<string, { title: string; detail: string }> = {
   Configuration: {
     title: 'Masuk sedang bermasalah',
     detail:
-      'Ada pengaturan di sisi server yang belum lengkap, jadi proses masuk tidak bisa dilanjutkan. Tim kami perlu memperbaikinya — silakan coba lagi nanti.',
+      'Ada pengaturan di sisi server yang belum lengkap, jadi proses masuk tidak bisa dilanjutkan. Silakan coba lagi nanti.',
   },
   AccessDenied: {
     title: 'Akses ditolak',
@@ -60,33 +47,37 @@ function AuthErrorContent() {
   const { title, detail } = MESSAGES[code] ?? FALLBACK;
 
   return (
-    <Card className="shadow-lg">
-      <CardHeader className="text-center">
-        <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-destructive/10">
-          <AlertCircle className="h-7 w-7 text-destructive" />
-        </div>
-        <CardTitle className="font-display text-2xl">{title}</CardTitle>
-        <CardDescription className="mt-2">{detail}</CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-3">
-        <Button asChild className="w-full">
+    <section className="rounded-[22px] border border-[#e6e6dd] bg-[#fffefa] p-7 text-center shadow-sm sm:p-9">
+      <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full border border-destructive/20 bg-destructive/10 text-destructive">
+        <AlertCircle className="h-7 w-7" aria-hidden="true" />
+      </div>
+      <h1 className="font-display text-3xl font-medium tracking-[-0.03em] text-[#1d3d33]">
+        {title}
+      </h1>
+      <p className="mt-3 text-sm leading-relaxed text-[#647168]">{detail}</p>
+
+      <div className="mt-7 space-y-2.5">
+        <Button asChild className="h-11 w-full rounded-full gap-2">
           <Link href="/login">
-            <ArrowLeft className="mr-2 h-4 w-4" />
-            Kembali ke Halaman Masuk
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+            Kembali ke halaman masuk
           </Link>
         </Button>
-        <Button asChild variant="outline" className="w-full">
-          <Link href="/">Ke Beranda</Link>
+        <Button
+          asChild
+          variant="outline"
+          className="h-11 w-full rounded-full border-[#d6d9ce]"
+        >
+          <Link href="/">Ke beranda</Link>
         </Button>
+      </div>
 
-        {/* Useful when reporting the problem, meaningless noise otherwise. */}
-        {code && (
-          <p className="pt-1 text-center text-xs text-muted-foreground">
-            Kode kesalahan: <span className="font-mono">{code}</span>
-          </p>
-        )}
-      </CardContent>
-    </Card>
+      {code && (
+        <p className="mt-5 inline-block rounded-full border border-[#e6e6dd] bg-[#f8f8f3] px-3 py-1 font-mono text-[11px] text-[#647168]">
+          Kode: {code}
+        </p>
+      )}
+    </section>
   );
 }
 

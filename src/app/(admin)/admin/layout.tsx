@@ -2,7 +2,7 @@ import { Wordmark } from '@/components/ui/wordmark';
 import { redirect } from 'next/navigation';
 import { getServerSession } from 'next-auth';
 import Link from 'next/link';
-import { LogOut } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import { authOptions } from '@/lib/auth';
 import { Providers } from '@/components/providers/TRPCProvider';
 import { PageTransition } from '@/components/ui/page-transition';
@@ -19,35 +19,28 @@ export default async function AdminLayout({
   }
 
   return (
-    /*
-     * Every admin screen reads its data over tRPC, so this group needs the
-     * provider just as the dashboard does. Without it each page throws
-     * "Unable to retrieve application context" and renders a 500 — which went
-     * unnoticed because /admin itself is the one page that uses no query.
-     */
     <Providers>
-      <div className="flex min-h-screen bg-muted/30">
-        {/* Sidebar — wide screens */}
-        <aside className="hidden w-56 shrink-0 flex-col border-r bg-card lg:flex">
-          <div className="border-b p-4">
+      <div className="flex min-h-screen bg-[#f8f8f3] text-[#1d3d33]">
+        {/* Editorial Sidebar — wide screens */}
+        <aside className="hidden w-60 shrink-0 flex-col border-r border-[#e6e6dd] bg-[#fffefa] lg:flex">
+          <div className="flex h-[76px] items-center border-b border-[#e6e6dd] px-5">
             <Wordmark admin className="text-lg" />
           </div>
           <AdminSidebarNav />
-          <div className="border-t p-3">
+          <div className="border-t border-[#e6e6dd] p-3">
             <Link
               href="/dashboard"
-              className="flex items-center gap-2 rounded-md px-3 py-2 text-sm text-muted-foreground hover:bg-muted hover:text-foreground"
+              className="flex items-center gap-2 rounded-xl px-3.5 py-2.5 text-sm font-medium text-[#57635b] transition-colors hover:bg-[#f0f5f2] hover:text-[#1d3d33]"
             >
-              <LogOut className="h-4 w-4" />
+              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
               Kembali ke Dashboard
             </Link>
           </div>
         </aside>
 
         <div className="flex min-w-0 flex-1 flex-col">
-          {/* Scrollable pill nav — narrow screens */}
           <AdminTopNav />
-          <main className="min-w-0 flex-1">
+          <main className="mx-auto min-w-0 w-full max-w-[1260px] flex-1 px-4 py-7 sm:px-6 lg:px-8 lg:py-9">
             <PageTransition>{children}</PageTransition>
           </main>
         </div>

@@ -1,12 +1,13 @@
 'use client';
 
 import { useState } from 'react';
-import { motion } from 'framer-motion';
 import type { TemplateProps, TemplateTheme } from '../types';
-import type { InvitationSettings } from '@/types';
+import { parseSettings } from '@/lib/invitation-data';
+import { CoverSection } from '@/components/invitation/sections/cover-section';
 import { CoupleSection } from '@/components/invitation/sections/couple-section';
 import { EventsSection } from '@/components/invitation/sections/events-section';
 import { CountdownSection } from '@/components/invitation/sections/countdown-section';
+import { LoveStorySection } from '@/components/invitation/sections/love-story-section';
 import { GallerySection } from '@/components/invitation/sections/gallery-section';
 import { VideoSection } from '@/components/invitation/sections/video-section';
 import { RsvpSection } from '@/components/invitation/sections/rsvp-section';
@@ -16,67 +17,50 @@ import { ShareSection } from '@/components/invitation/sections/share-section';
 import { WeddingInfoSection } from '@/components/invitation/sections/wedding-info-section';
 import { InvitationClosingSection } from '@/components/invitation/sections/invitation-closing-section';
 import { MusicPlayer } from '@/components/invitation/sections/music-player';
+import {
+  ClassicEditorialHero,
+  ClassicQuoteCard,
+  ClassicDivider,
+} from '@/components/invitation/sections/editorial-frame';
+import { resolveTemplateTheme } from '@/components/invitation/sections/editorial-helpers';
 import { Ambience } from '@/components/invitation/motion';
-import { CoverSection } from '@/components/invitation/sections/cover-section';
-
-function parseSettings(settingsJson: string): InvitationSettings {
-  try {
-    return JSON.parse(settingsJson) as InvitationSettings;
-  } catch {
-    return {};
-  }
-}
 
 export const islamicTheme: TemplateTheme = {
   colors: {
-    primary: '#1B4332',
-    secondary: '#D4AF37',
-    accent: '#40916C',
-    background: '#F8F9F4',
-    text: '#1B2A1B',
-    textMuted: '#4A6741',
+    primary: '#1D3D33',
+    secondary: '#C9A258',
+    accent: '#3F7D61',
+    background: '#F8F8F2',
+    text: '#1B2D25',
+    textMuted: '#566A5E',
   },
   fonts: {
     heading: 'var(--font-playfair), serif',
-    body: 'var(--font-inter), sans-serif',
+    body: 'var(--font-jakarta), sans-serif',
     script: 'var(--font-great-vibes), cursive',
   },
 };
 
-function ArabicOrnament({ color }: { color: string }) {
-  return (
-    <div className="flex items-center justify-center py-6">
-      <svg width="240" height="40" viewBox="0 0 240 40" fill="none">
-        <path d="M0 20h80M160 20h80" stroke={color} strokeWidth="0.5" opacity="0.4" />
-        {/* The two arcs span 100-140 so the motif is centred on the 240-wide
-            box; drawn from x=90 it sat 10px left of the rules and dots. */}
-        <path d="M100 20c0-5 4-9 10-9s10 4 10 9" stroke={color} strokeWidth="0.8" fill="none" opacity="0.6" />
-        <path d="M120 20c0 5 4 9 10 9s10-4 10-9" stroke={color} strokeWidth="0.8" fill="none" opacity="0.6" />
-        <circle cx="85" cy="20" r="2" fill={color} opacity="0.5" />
-        <circle cx="155" cy="20" r="2" fill={color} opacity="0.5" />
-        <circle cx="120" cy="8" r="3" fill={color} opacity="0.4" />
-        <circle cx="120" cy="32" r="3" fill={color} opacity="0.4" />
-      </svg>
-    </div>
-  );
-}
-
-export function IslamicTemplate({ invitation, guestName,
-  personalLink, existingRsvp, isPreview }: TemplateProps) {
+export function IslamicTemplate({
+  invitation,
+  guestName,
+  personalLink,
+  existingRsvp,
+  isPreview,
+}: TemplateProps) {
   const settings = parseSettings(invitation.settings);
   const [isOpened, setIsOpened] = useState(isPreview || false);
-
-  const theme: TemplateTheme = {
-    ...islamicTheme,
-    colors: {
-      ...islamicTheme.colors,
-      ...(settings.primaryColor && { primary: settings.primaryColor }),
-      ...(settings.secondaryColor && { secondary: settings.secondaryColor }),
-    },
-  };
+  const theme = resolveTemplateTheme(islamicTheme, settings);
 
   return (
-    <div className="min-h-screen" style={{ backgroundColor: theme.colors.background }}>
+    <div
+      className="min-h-screen"
+      style={{
+        backgroundColor: theme.colors.background,
+        color: theme.colors.text,
+        fontFamily: theme.fonts.body,
+      }}
+    >
       <Ambience theme={theme} particle="sparkle" />
       {!isPreview && (
         <CoverSection
@@ -84,103 +68,77 @@ export function IslamicTemplate({ invitation, guestName,
           theme={theme}
           guestName={guestName}
           onOpen={() => setIsOpened(true)}
-        particle="sparkle"
-          />
-      )}
-
-      {settings.musicUrl && (
-        <MusicPlayer musicUrl={settings.musicUrl} theme={theme} autoPlayOnOpen={isOpened} invitationSlug={invitation.slug}
+          particle="sparkle"
+          backdropSrc="/studio/taman.webp"
         />
       )}
 
-      <div className={`transition-opacity duration-1000 ${isOpened ? 'opacity-100' : 'pointer-events-none opacity-0'}`}>
-        {/* Bismillah */}
-        <section className="px-6 py-16 text-center" style={{ backgroundColor: theme.colors.primary }}>
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.8 }}
-          >
-            <p className="mb-2 text-3xl" style={{ color: theme.colors.secondary, fontFamily: theme.fonts.script }}>
-              Bismillahirrahmanirrahim
-            </p>
-            <p className="text-sm tracking-widest" style={{ color: theme.colors.secondary + 'CC', fontFamily: theme.fonts.body }}>
-              DENGAN MENYEBUT NAMA ALLAH YANG MAHA PENGASIH LAGI MAHA PENYAYANG
-            </p>
-          </motion.div>
-        </section>
+      {settings.musicUrl && (
+        <MusicPlayer
+          musicUrl={settings.musicUrl}
+          theme={theme}
+          autoPlayOnOpen={isOpened}
+          invitationSlug={invitation.slug}
+        />
+      )}
 
-        {/* Quote */}
+      <div
+        className={`transition-opacity duration-1000 ${
+          isOpened ? 'opacity-100' : 'pointer-events-none opacity-0'
+        }`}
+      >
+        <ClassicEditorialHero
+          theme={theme}
+          eyebrow="Assalamu'alaikum Wr. Wb."
+          title="Bismillahirrahmanirrahim"
+          subtitle="Dengan memohon rahmat dan ridha Allah SWT, kami bermaksud menyelenggarakan pernikahan putra-putri kami."
+          backdropSrc="/studio/taman.webp"
+          showButterfly
+        />
+
         {invitation.quote && (
-          <section className="px-6 py-14" style={{ backgroundColor: theme.colors.background }}>
-            <motion.div
-              className="mx-auto max-w-2xl text-center"
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.8 }}
-            >
-              <ArabicOrnament color={theme.colors.secondary} />
-              <blockquote
-                className="my-6 text-lg italic leading-relaxed"
-                style={{ color: theme.colors.textMuted, fontFamily: theme.fonts.body }}
-              >
-                &ldquo;{invitation.quote}&rdquo;
-              </blockquote>
-              <ArabicOrnament color={theme.colors.secondary} />
-            </motion.div>
-          </section>
+          <ClassicQuoteCard quote={invitation.quote} theme={theme} />
         )}
 
         <CoupleSection invitation={invitation} theme={theme} />
-        <ArabicOrnament color={theme.colors.secondary} />
+        <ClassicDivider theme={theme} />
         <EventsSection invitation={invitation} theme={theme} />
-        <ArabicOrnament color={theme.colors.secondary} />
+        <ClassicDivider theme={theme} />
 
         {settings.showCountdown !== false && (
-          <>
-            <div style={{ backgroundColor: theme.colors.primary + '08' }}>
-              <CountdownSection invitation={invitation} theme={theme} />
-            </div>
-            <ArabicOrnament color={theme.colors.secondary} />
-          </>
+          <CountdownSection invitation={invitation} theme={theme} />
+        )}
+
+        {settings.showLoveStory !== false && (
+          <LoveStorySection invitation={invitation} theme={theme} />
         )}
 
         {settings.showGallery !== false && (
-          <>
-            <GallerySection invitation={invitation} theme={theme} />
-            <ArabicOrnament color={theme.colors.secondary} />
-          </>
+          <GallerySection invitation={invitation} theme={theme} />
         )}
 
-        {/* Prewedding Video */}
         <VideoSection invitation={invitation} theme={theme} />
 
         {settings.showRsvp !== false && (
-          <>
-            <RsvpSection
-              invitation={invitation}
-              theme={theme}
-              guestName={guestName}
-              personalLink={personalLink}
-              existingRsvp={existingRsvp}
-            />
-            <ArabicOrnament color={theme.colors.secondary} />
-          </>
+          <RsvpSection
+            invitation={invitation}
+            theme={theme}
+            guestName={guestName}
+            personalLink={personalLink}
+            existingRsvp={existingRsvp}
+          />
         )}
 
         {settings.showGift !== false && (
-          <>
-            <div style={{ backgroundColor: theme.colors.primary + '08' }}>
-              <GiftSection invitation={invitation} theme={theme} />
-            </div>
-            <ArabicOrnament color={theme.colors.secondary} />
-          </>
+          <GiftSection invitation={invitation} theme={theme} />
         )}
 
         {settings.showGuestbook !== false && (
-          <WishesSection invitation={invitation} theme={theme} guestName={guestName} />
+          <WishesSection
+            invitation={invitation}
+            theme={theme}
+            guestName={guestName}
+          />
         )}
 
         <WeddingInfoSection invitation={invitation} theme={theme} />

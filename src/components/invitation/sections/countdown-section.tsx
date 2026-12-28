@@ -5,7 +5,14 @@ import { motion } from 'framer-motion';
 import { Calendar } from 'lucide-react';
 import type { Invitation } from '@prisma/client';
 import type { TemplateTheme } from '@/templates/types';
-import { parseSettings, isSectionVisible, buildCalendarUrl, coupleNames } from '@/lib/invitation-data';
+import {
+  parseSettings,
+  isSectionVisible,
+  buildCalendarUrl,
+  coupleNames,
+} from '@/lib/invitation-data';
+import { useReducedMotion } from '../motion';
+import { alpha } from './editorial-helpers';
 
 interface CountdownSectionProps {
   invitation: Invitation;
@@ -20,12 +27,8 @@ interface TimeLeft {
 }
 
 function calculateTimeLeft(targetDate: Date): TimeLeft | null {
-  const now = new Date().getTime();
-  const target = targetDate.getTime();
-  const difference = target - now;
-
+  const difference = targetDate.getTime() - Date.now();
   if (difference <= 0) return null;
-
   return {
     days: Math.floor(difference / (1000 * 60 * 60 * 24)),
     hours: Math.floor((difference / (1000 * 60 * 60)) % 24),
@@ -34,14 +37,6 @@ function calculateTimeLeft(targetDate: Date): TimeLeft | null {
   };
 }
 
-/*
- * The four boxes stop growing at the `xs` size.
- *
- * A public invitation is always rendered in a phone-width column, even on a
- * laptop, but Tailwind's `sm:` asks the viewport rather than that column — so
- * on a desktop the row was sized for a 640px screen inside a 460px card and
- * the "days" and "seconds" boxes were cut off at both edges.
- */
 function CountdownUnit({
   value,
   label,
@@ -53,22 +48,19 @@ function CountdownUnit({
 }) {
   return (
     <div className="flex flex-col items-center">
-      <motion.div
-        className="flex h-14 w-14 items-center justify-center rounded-lg text-xl font-bold xs:h-16 xs:w-16 xs:text-2xl"
+      <div
+        className="flex h-16 w-16 items-center justify-center rounded-2xl border text-2xl font-medium tabular-nums shadow-sm"
         style={{
-          backgroundColor: theme.colors.primary + '15',
+          borderColor: alpha(theme.colors.secondary, '55'),
+          backgroundColor: alpha(theme.colors.secondary, '14'),
           color: theme.colors.primary,
           fontFamily: theme.fonts.heading,
         }}
-        key={value}
-        initial={{ rotateX: -90, opacity: 0 }}
-        animate={{ rotateX: 0, opacity: 1 }}
-        transition={{ duration: 0.3 }}
       >
         {String(value).padStart(2, '0')}
-      </motion.div>
+      </div>
       <span
-        className="mt-2 text-xs uppercase tracking-widest"
+        className="mt-2 text-[10px] font-semibold uppercase tracking-[0.2em]"
         style={{
           color: theme.colors.textMuted,
           fontFamily: theme.fonts.body,
@@ -81,34 +73,36 @@ function CountdownUnit({
 }
 
 export function CountdownSection({ invitation, theme }: CountdownSectionProps) {
-  // Owners can hide this section from the invitation settings.
-  const visible = isSectionVisible(parseSettings(invitation.settings), 'showCountdown');
+  const reduced = useReducedMotion();
+  const visible = isSectionVisible(
+    parseSettings(invitation.settings),
+    'showCountdown'
+  );
 
   const [timeLeft, setTimeLeft] = useState<TimeLeft | null>(null);
   const [isPast, setIsPast] = useState(false);
   const [mounted, setMounted] = useState(false);
 
+  const couple = coupleNames(invitation);
   const calendarUrl = invitation.weddingDate
     ? buildCalendarUrl(
         {
           id: 'wedding-main',
-          name: 'Pernikahan ' + coupleNames(invitation),
+          name: 'Pernikahan ' + couple,
           date: new Date(invitation.weddingDate).toISOString().split('T')[0],
           startTime: '09:00',
           venue: '',
           address: '',
         },
-        coupleNames(invitation)
+        couple
       )
     : null;
 
   useEffect(() => {
     setMounted(true);
-
     if (!invitation.weddingDate) return;
 
     const targetDate = new Date(invitation.weddingDate);
-
     const updateCountdown = () => {
       const remaining = calculateTimeLeft(targetDate);
       if (remaining) {
@@ -122,108 +116,104 @@ export function CountdownSection({ invitation, theme }: CountdownSectionProps) {
 
     updateCountdown();
     const timer = setInterval(updateCountdown, 1000);
-
     return () => clearInterval(timer);
   }, [invitation.weddingDate]);
 
   if (!visible || !invitation.weddingDate) return null;
 
   return (
-    <section className="px-6 py-20" style={{ backgroundColor: theme.colors.background }}>
+    <section
+      className="px-6 py-20"
+      style={{ backgroundColor: theme.colors.background }}
+    >
       <motion.div
-        className="mx-auto max-w-2xl text-center"
-        initial={{ opacity: 0, y: 20 }}
+        className="mx-auto max-w-md text-center"
+        initial={reduced ? undefined : { opacity: 0, y: 18 }}
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true }}
         transition={{ duration: 0.6 }}
       >
+        <p
+          className="text-[10px] font-semibold uppercase tracking-[0.26em]"
+          style={{ color: theme.colors.secondary, fontFamily: theme.fonts.body }}
+        >
+          Menuju Hari Bahagia
+        </p>
         <h2
-          className="mb-2 text-3xl sm:text-4xl"
-          style={{
-            color: theme.colors.text,
-            fontFamily: theme.fonts.heading,
-          }}
+          className="mb-8 mt-2 text-3xl font-medium tracking-[-0.02em] sm:text-4xl"
+          style={{ color: theme.colors.text, fontFamily: theme.fonts.heading }}
         >
           Menghitung Hari
         </h2>
-        <p
-          className="mb-10 text-sm tracking-widest"
-          style={{
-            color: theme.colors.textMuted,
-            fontFamily: theme.fonts.body,
-          }}
-        >
-          Menuju hari bahagia
-        </p>
 
         {mounted && isPast ? (
-          <motion.p
-            className="text-2xl sm:text-3xl"
-            style={{
-              color: theme.colors.primary,
-              fontFamily: theme.fonts.script,
-            }}
-            initial={{ opacity: 0, scale: 0.8 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.6 }}
+          <p
+            className="text-3xl leading-snug"
+            style={{ color: theme.colors.primary, fontFamily: theme.fonts.script }}
           >
-            Hari Bahagia Telah Tiba!
-          </motion.p>
-        ) : mounted && timeLeft ? (
-          <div className="flex items-center justify-center gap-2 xs:gap-3">
-            <CountdownUnit value={timeLeft.days} label="Hari" theme={theme} />
+            Hari bahagia telah tiba
+          </p>
+        ) : (
+          <div className="flex items-center justify-center gap-2.5 xs:gap-3">
+            <CountdownUnit
+              value={mounted && timeLeft ? timeLeft.days : 0}
+              label="Hari"
+              theme={theme}
+            />
             <span
-              className="text-2xl font-light"
-              style={{ color: theme.colors.secondary }}
-            >
-              :
-            </span>
-            <CountdownUnit value={timeLeft.hours} label="Jam" theme={theme} />
-            <span
-              className="text-2xl font-light"
+              aria-hidden="true"
+              className="pb-6 text-lg opacity-50"
               style={{ color: theme.colors.secondary }}
             >
               :
             </span>
             <CountdownUnit
-              value={timeLeft.minutes}
+              value={mounted && timeLeft ? timeLeft.hours : 0}
+              label="Jam"
+              theme={theme}
+            />
+            <span
+              aria-hidden="true"
+              className="pb-6 text-lg opacity-50"
+              style={{ color: theme.colors.secondary }}
+            >
+              :
+            </span>
+            <CountdownUnit
+              value={mounted && timeLeft ? timeLeft.minutes : 0}
               label="Menit"
               theme={theme}
             />
             <span
-              className="text-2xl font-light"
+              aria-hidden="true"
+              className="pb-6 text-lg opacity-50"
               style={{ color: theme.colors.secondary }}
             >
               :
             </span>
             <CountdownUnit
-              value={timeLeft.seconds}
+              value={mounted && timeLeft ? timeLeft.seconds : 0}
               label="Detik"
               theme={theme}
             />
           </div>
-        ) : (
-          <div className="flex items-center justify-center gap-2 xs:gap-3">
-            {['Hari', 'Jam', 'Menit', 'Detik'].map((label) => (
-              <CountdownUnit key={label} value={0} label={label} theme={theme} />
-            ))}
-          </div>
         )}
+
         {calendarUrl && (
           <div className="mt-8 flex justify-center">
             <a
               href={calendarUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 rounded-full border px-5 py-2.5 text-xs font-semibold uppercase tracking-wider transition-all hover:opacity-90 active:scale-95"
+              className="inline-flex min-h-10 items-center gap-2 rounded-full border px-5 py-2 text-xs font-semibold uppercase tracking-[0.14em] transition-opacity hover:opacity-85"
               style={{
-                borderColor: theme.colors.primary + '50',
-                backgroundColor: theme.colors.primary + '10',
+                borderColor: alpha(theme.colors.primary, '60'),
+                backgroundColor: alpha(theme.colors.primary, '12'),
                 color: theme.colors.primary,
                 fontFamily: theme.fonts.body,
               }}
             >
-              <Calendar size={14} />
+              <Calendar size={14} aria-hidden="true" />
               Simpan ke Google Calendar
             </a>
           </div>

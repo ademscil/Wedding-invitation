@@ -1,9 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import { motion } from 'framer-motion';
 import type { TemplateProps, TemplateTheme } from '../types';
-import type { InvitationSettings } from '@/types';
+import { parseSettings } from '@/lib/invitation-data';
 import { CoverSection } from '@/components/invitation/sections/cover-section';
 import { CoupleSection } from '@/components/invitation/sections/couple-section';
 import { EventsSection } from '@/components/invitation/sections/events-section';
@@ -18,52 +17,29 @@ import { ShareSection } from '@/components/invitation/sections/share-section';
 import { WeddingInfoSection } from '@/components/invitation/sections/wedding-info-section';
 import { InvitationClosingSection } from '@/components/invitation/sections/invitation-closing-section';
 import { MusicPlayer } from '@/components/invitation/sections/music-player';
+import {
+  ClassicEditorialHero,
+  ClassicQuoteCard,
+  ClassicDivider,
+} from '@/components/invitation/sections/editorial-frame';
+import { resolveTemplateTheme } from '@/components/invitation/sections/editorial-helpers';
 import { Ambience } from '@/components/invitation/motion';
-
-function parseSettings(settingsJson: string): InvitationSettings {
-  try {
-    return JSON.parse(settingsJson) as InvitationSettings;
-  } catch {
-    return {};
-  }
-}
 
 export const modernTheme: TemplateTheme = {
   colors: {
-    primary: '#1A1A1A',
-    secondary: '#C4787A',
-    accent: '#E8B4B8',
-    background: '#FFFFFF',
-    text: '#1A1A1A',
-    textMuted: '#6B6B6B',
+    primary: '#1E2724',
+    secondary: '#B87B7D',
+    accent: '#E2B6B8',
+    background: '#FAF9F6',
+    text: '#1E2724',
+    textMuted: '#686F6B',
   },
   fonts: {
-    heading: 'var(--font-jakarta), sans-serif',
-    body: 'var(--font-inter), sans-serif',
+    heading: 'var(--font-playfair), serif',
+    body: 'var(--font-jakarta), sans-serif',
     script: 'var(--font-great-vibes), cursive',
   },
 };
-
-function GeometricDivider({ color }: { color: string }) {
-  return (
-    <div className="flex items-center justify-center py-6">
-      <div className="flex items-center gap-3">
-        <div
-          className="h-px w-16"
-          style={{ backgroundColor: color + '30' }}
-        />
-        <div
-          className="h-2 w-2 rotate-45"
-          style={{ backgroundColor: color }}
-        />
-        <div
-          className="h-px w-16"
-          style={{ backgroundColor: color + '30' }}
-        />
-      </div>
-    </div>
-  );
-}
 
 export function ModernTemplate({
   invitation,
@@ -74,158 +50,96 @@ export function ModernTemplate({
 }: TemplateProps) {
   const settings = parseSettings(invitation.settings);
   const [isOpened, setIsOpened] = useState(isPreview || false);
-
-  const theme: TemplateTheme = {
-    ...modernTheme,
-    colors: {
-      ...modernTheme.colors,
-      ...(settings.primaryColor && { primary: settings.primaryColor }),
-      ...(settings.secondaryColor && { secondary: settings.secondaryColor }),
-    },
-  };
+  const theme = resolveTemplateTheme(modernTheme, settings);
 
   return (
     <div
       className="min-h-screen"
-      style={{ backgroundColor: theme.colors.background }}
+      style={{
+        backgroundColor: theme.colors.background,
+        color: theme.colors.text,
+        fontFamily: theme.fonts.body,
+      }}
     >
       <Ambience theme={theme} particle="sparkle" />
-      {/* Cover */}
       {!isPreview && (
         <CoverSection
           invitation={invitation}
           theme={theme}
           guestName={guestName}
           onOpen={() => setIsOpened(true)}
-        particle="sparkle"
-          />
+          particle="sparkle"
+        />
       )}
 
-      {/* Music Player */}
       {settings.musicUrl && (
         <MusicPlayer
           musicUrl={settings.musicUrl}
           theme={theme}
           autoPlayOnOpen={isOpened}
-        invitationSlug={invitation.slug}
+          invitationSlug={invitation.slug}
         />
       )}
 
-      {/* Main Content */}
       <div
         className={`transition-opacity duration-1000 ${
           isOpened ? 'opacity-100' : 'pointer-events-none opacity-0'
         }`}
       >
-        {/* Quote Section */}
+        <ClassicEditorialHero
+          theme={theme}
+          eyebrow="Editorial Edition"
+          title="Merayakan cinta"
+          subtitle="Dengan segala kerendahan hati, kami mengundang Anda menjadi bagian dari awal kisah baru kami."
+        />
+
         {invitation.quote && (
-          <section
-            className="px-6 py-24"
-            style={{ backgroundColor: theme.colors.primary }}
-          >
-            <motion.div
-              className="mx-auto max-w-2xl text-center"
-              initial={{ opacity: 0 }}
-              whileInView={{ opacity: 1 }}
-              viewport={{ once: true }}
-              transition={{ duration: 1 }}
-            >
-              <blockquote
-                className="text-lg leading-relaxed sm:text-xl"
-                style={{
-                  color: '#FFFFFF',
-                  fontFamily: theme.fonts.body,
-                }}
-              >
-                &ldquo;{invitation.quote}&rdquo;
-              </blockquote>
-            </motion.div>
-          </section>
+          <ClassicQuoteCard quote={invitation.quote} theme={theme} />
         )}
 
-        {/* Couple */}
         <CoupleSection invitation={invitation} theme={theme} />
-
-        <GeometricDivider color={theme.colors.secondary} />
-
-        {/* Events */}
+        <ClassicDivider theme={theme} />
         <EventsSection invitation={invitation} theme={theme} />
+        <ClassicDivider theme={theme} />
 
-        <GeometricDivider color={theme.colors.secondary} />
-
-        {/* Countdown */}
         {settings.showCountdown !== false && (
-          <>
-            <section
-              className="py-0"
-              style={{ backgroundColor: theme.colors.primary + '05' }}
-            >
-              <CountdownSection invitation={invitation} theme={theme} />
-            </section>
-            <GeometricDivider color={theme.colors.secondary} />
-          </>
+          <CountdownSection invitation={invitation} theme={theme} />
         )}
 
-        {/* Love Story */}
         {settings.showLoveStory !== false && (
-          <>
-            <LoveStorySection invitation={invitation} theme={theme} />
-            <GeometricDivider color={theme.colors.secondary} />
-          </>
+          <LoveStorySection invitation={invitation} theme={theme} />
         )}
 
-        {/* Gallery - full bleed */}
         {settings.showGallery !== false && (
-          <>
-            <GallerySection invitation={invitation} theme={theme} />
-            <GeometricDivider color={theme.colors.secondary} />
-          </>
+          <GallerySection invitation={invitation} theme={theme} />
         )}
 
-        {/* Prewedding Video */}
         <VideoSection invitation={invitation} theme={theme} />
 
-        {/* RSVP */}
         {settings.showRsvp !== false && (
-          <>
-            <section
-              style={{ backgroundColor: theme.colors.primary + '05' }}
-            >
-              <RsvpSection
-                invitation={invitation}
-                theme={theme}
-                guestName={guestName}
-                personalLink={personalLink}
-                existingRsvp={existingRsvp}
-              />
-            </section>
-            <GeometricDivider color={theme.colors.secondary} />
-          </>
+          <RsvpSection
+            invitation={invitation}
+            theme={theme}
+            guestName={guestName}
+            personalLink={personalLink}
+            existingRsvp={existingRsvp}
+          />
         )}
 
-        {/* Gift */}
         {settings.showGift !== false && (
-          <>
-            <GiftSection invitation={invitation} theme={theme} />
-            <GeometricDivider color={theme.colors.secondary} />
-          </>
+          <GiftSection invitation={invitation} theme={theme} />
         )}
 
-        {/* Wishes */}
         {settings.showGuestbook !== false && (
-          <section
-            style={{ backgroundColor: theme.colors.primary + '05' }}
-          >
-            <WishesSection
-              invitation={invitation}
-              theme={theme}
-              guestName={guestName}
-            />
-          <WeddingInfoSection invitation={invitation} theme={theme} />
-          <ShareSection invitation={invitation} theme={theme} />
-          </section>
+          <WishesSection
+            invitation={invitation}
+            theme={theme}
+            guestName={guestName}
+          />
         )}
 
+        <WeddingInfoSection invitation={invitation} theme={theme} />
+        <ShareSection invitation={invitation} theme={theme} />
         <InvitationClosingSection invitation={invitation} theme={theme} />
       </div>
     </div>

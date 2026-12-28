@@ -18,6 +18,7 @@ import { WeddingInfoSection } from '@/components/invitation/sections/wedding-inf
 import { ShareSection } from '@/components/invitation/sections/share-section';
 import { InvitationClosingSection } from '@/components/invitation/sections/invitation-closing-section';
 import { MusicPlayer } from '@/components/invitation/sections/music-player';
+import { resolveTemplateTheme } from '@/components/invitation/sections/editorial-helpers';
 import { Ambience } from '@/components/invitation/motion';
 import { coupleNames, coupleInitials } from '@/lib/invitation-data';
 import {
@@ -623,6 +624,7 @@ export function FloralVintageTemplate({
   );
   const events = parseJson<InvitationEvent[]>(invitation.events as string, []);
   const [isOpened, setIsOpened] = useState(isPreview || false);
+  const resolvedTheme = resolveTemplateTheme(theme, settings);
 
   const weddingDate = invitation.weddingDate
     ? new Date(invitation.weddingDate)
@@ -631,27 +633,29 @@ export function FloralVintageTemplate({
   return (
     <div
       style={{
-        backgroundColor: theme.colors.background,
-        color: theme.colors.text,
-        fontFamily: theme.fonts.body,
+        backgroundColor: resolvedTheme.colors.background,
+        color: resolvedTheme.colors.text,
+        fontFamily: resolvedTheme.fonts.body,
       }}
     >
-      <Ambience theme={theme} particle="petal" />
+      <Ambience theme={resolvedTheme} particle="petal" />
       {!isPreview && (
         <CoverSection
           invitation={invitation}
           guestName={guestName}
-          theme={theme}
+          theme={resolvedTheme}
           onOpen={() => setIsOpened(true)}
-        particle="petal"
-          />
+          particle="petal"
+          backdropSrc="/studio/mawar.webp"
+        />
       )}
 
       {settings.musicUrl && (
         <MusicPlayer
           musicUrl={settings.musicUrl}
-          theme={theme}
+          theme={resolvedTheme}
           autoPlayOnOpen={isOpened}
+          invitationSlug={invitation.slug}
         />
       )}
 
@@ -680,27 +684,26 @@ export function FloralVintageTemplate({
         <EventTimeline events={events} />
 
         {settings.showCountdown !== false && (
-          <CountdownSection invitation={invitation} theme={theme} />
+          <CountdownSection invitation={invitation} theme={resolvedTheme} />
         )}
 
         {!isPreview && (
           <>
-            <LoveStorySection invitation={invitation} theme={theme} />
-            <GallerySection invitation={invitation} theme={theme} />
-            {/* Prewedding Video */}
-            <VideoSection invitation={invitation} theme={theme} />
+            <LoveStorySection invitation={invitation} theme={resolvedTheme} />
+            <GallerySection invitation={invitation} theme={resolvedTheme} />
+            <VideoSection invitation={invitation} theme={resolvedTheme} />
 
             <RsvpSection
               invitation={invitation}
-              theme={theme}
+              theme={resolvedTheme}
               guestName={guestName}
               personalLink={personalLink}
               existingRsvp={existingRsvp}
             />
-            <GiftSection invitation={invitation} theme={theme} />
-            <WishesSection invitation={invitation} theme={theme} />
-            <WeddingInfoSection invitation={invitation} theme={theme} />
-            <ShareSection invitation={invitation} theme={theme} />
+            <GiftSection invitation={invitation} theme={resolvedTheme} />
+            <WishesSection invitation={invitation} theme={resolvedTheme} />
+            <WeddingInfoSection invitation={invitation} theme={resolvedTheme} />
+            <ShareSection invitation={invitation} theme={resolvedTheme} />
           </>
         )}
 
@@ -710,7 +713,10 @@ export function FloralVintageTemplate({
           quote={invitation.quote}
         />
 
-        <InvitationClosingSection invitation={invitation} theme={theme} />
+        <InvitationClosingSection
+          invitation={invitation}
+          theme={resolvedTheme}
+        />
       </div>
     </div>
   );

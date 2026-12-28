@@ -7,17 +7,10 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Loader2, KeyRound, AlertCircle, CheckCircle2 } from 'lucide-react';
-import { toast } from 'sonner';
 import { trpc } from '@/lib/trpc/client';
+import { notify } from '@/lib/notify';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
+import { PasswordInput } from '@/components/ui/crud-form';
 import { Skeleton } from '@/components/ui/skeleton';
 
 const schema = z
@@ -36,11 +29,8 @@ function ResetPasswordForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const token = searchParams.get('token') ?? '';
-
   const [done, setDone] = useState(false);
 
-  // Checked before the form is shown, so a stale link is reported up front
-  // rather than after the visitor has typed a new password twice.
   const { data: tokenCheck, isLoading: checking } =
     trpc.user.checkPasswordResetToken.useQuery(
       { token },
@@ -56,113 +46,123 @@ function ResetPasswordForm() {
   const resetPassword = trpc.user.resetPassword.useMutation({
     onSuccess: () => {
       setDone(true);
-      toast.success('Password berhasil diubah');
+      notify.success('Password berhasil diubah');
     },
-    onError: (error) => toast.error(error.message || 'Gagal mengubah password'),
+    onError: (error) => notify.error(error.message || 'Gagal mengubah password'),
   });
 
   if (done) {
     return (
-      <Card className="shadow-lg">
-        <CardHeader className="text-center">
-          <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-green-100">
-            <CheckCircle2 className="h-7 w-7 text-green-600" />
-          </div>
-          <CardTitle className="font-display text-2xl">Password Diperbarui</CardTitle>
-          <CardDescription className="mt-2">
-            Silakan masuk dengan password baru Anda.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <Button className="w-full" onClick={() => router.push('/login')}>
-            Masuk Sekarang
-          </Button>
-        </CardContent>
-      </Card>
+      <section className="rounded-[22px] border border-[#e6e6dd] bg-[#fffefa] p-7 text-center shadow-sm sm:p-9">
+        <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full border border-[#c8decb] bg-[#edf5ef] text-[#1f5941]">
+          <CheckCircle2 className="h-7 w-7" aria-hidden="true" />
+        </div>
+        <h1 className="font-display text-3xl font-medium tracking-[-0.03em] text-[#1d3d33]">
+          Password diperbarui
+        </h1>
+        <p className="mt-2 text-sm text-[#647168]">
+          Silakan masuk kembali menggunakan password baru Anda.
+        </p>
+        <Button
+          type="button"
+          className="mt-6 h-11 w-full rounded-full"
+          onClick={() => router.push('/login')}
+        >
+          Masuk sekarang
+        </Button>
+      </section>
     );
   }
 
   if (!token || (!checking && !tokenCheck?.valid)) {
     const expired = tokenCheck?.reason === 'expired';
-
     return (
-      <Card className="shadow-lg">
-        <CardHeader className="text-center">
-          <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-destructive/10">
-            <AlertCircle className="h-7 w-7 text-destructive" />
-          </div>
-          <CardTitle className="font-display text-2xl">
-            {expired ? 'Tautan Kedaluwarsa' : 'Tautan Tidak Valid'}
-          </CardTitle>
-          <CardDescription className="mt-2">
-            {expired
-              ? 'Tautan reset hanya berlaku 1 jam. Silakan minta tautan baru.'
-              : 'Tautan ini tidak dikenali atau sudah pernah dipakai.'}
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          <Button asChild className="w-full">
-            <Link href="/forgot-password">Minta Tautan Baru</Link>
+      <section className="rounded-[22px] border border-[#e6e6dd] bg-[#fffefa] p-7 text-center shadow-sm sm:p-9">
+        <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full border border-destructive/20 bg-destructive/10 text-destructive">
+          <AlertCircle className="h-7 w-7" aria-hidden="true" />
+        </div>
+        <h1 className="font-display text-3xl font-medium tracking-[-0.03em] text-[#1d3d33]">
+          {expired ? 'Tautan kedaluwarsa' : 'Tautan tidak valid'}
+        </h1>
+        <p className="mt-2 text-sm leading-relaxed text-[#647168]">
+          {expired
+            ? 'Tautan reset hanya berlaku 1 jam. Silakan minta tautan baru.'
+            : 'Tautan ini tidak dikenali atau sudah pernah dipakai.'}
+        </p>
+        <div className="mt-6 space-y-2.5">
+          <Button asChild className="h-11 w-full rounded-full">
+            <Link href="/forgot-password">Minta tautan baru</Link>
           </Button>
-          <Button asChild variant="outline" className="w-full">
-            <Link href="/login">Kembali ke Halaman Masuk</Link>
+          <Button asChild variant="outline" className="h-11 w-full rounded-full">
+            <Link href="/login">Kembali ke halaman masuk</Link>
           </Button>
-        </CardContent>
-      </Card>
+        </div>
+      </section>
     );
   }
 
   if (checking) {
     return (
-      <Card className="shadow-lg">
-        <CardContent className="space-y-4 py-8">
-          <Skeleton className="mx-auto h-8 w-40" />
-          <Skeleton className="h-10 w-full" />
-          <Skeleton className="h-10 w-full" />
-        </CardContent>
-      </Card>
+      <section className="space-y-4 rounded-[22px] border border-[#e6e6dd] bg-[#fffefa] p-8 shadow-sm">
+        <Skeleton className="mx-auto h-8 w-44" />
+        <Skeleton className="h-11 w-full rounded-xl" />
+        <Skeleton className="h-11 w-full rounded-xl" />
+      </section>
     );
   }
 
   return (
-    <Card className="shadow-lg">
-      <CardHeader className="text-center">
-        <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-primary/10">
-          <KeyRound className="h-7 w-7 text-primary" />
+    <section className="rounded-[22px] border border-[#e6e6dd] bg-[#fffefa] p-7 shadow-sm sm:p-9">
+      <div className="mb-7 text-center lg:text-left">
+        <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl border border-[#e6e6dd] bg-[#f4f6f2] text-[#255b4a] lg:mx-0">
+          <KeyRound className="h-5 w-5" aria-hidden="true" />
         </div>
-        <CardTitle className="font-display text-2xl">Buat Password Baru</CardTitle>
-        <CardDescription>Masukkan password baru untuk akun Anda.</CardDescription>
-      </CardHeader>
-      <CardContent>
-        <form
-          onSubmit={handleSubmit((values) =>
-            resetPassword.mutate({ token, newPassword: values.password })
-          )}
-          className="space-y-4"
+        <h1 className="font-display text-3xl font-medium tracking-[-0.03em] text-[#1d3d33]">
+          Buat password baru
+        </h1>
+        <p className="mt-1.5 text-sm text-[#647168]">
+          Masukkan password baru yang kuat untuk akun Anda.
+        </p>
+      </div>
+
+      <form
+        onSubmit={handleSubmit((values) =>
+          resetPassword.mutate({ token, newPassword: values.password })
+        )}
+        className="space-y-4"
+        noValidate
+      >
+        <PasswordInput
+          id="reset-password"
+          label="Password Baru"
+          hint="Minimal 8 karakter."
+          autoComplete="new-password"
+          placeholder="Minimal 8 karakter"
+          error={errors.password?.message}
+          required
+          {...register('password')}
+        />
+        <PasswordInput
+          id="reset-confirm"
+          label="Konfirmasi Password Baru"
+          autoComplete="new-password"
+          placeholder="Ulangi password baru"
+          error={errors.confirmPassword?.message}
+          required
+          {...register('confirmPassword')}
+        />
+        <Button
+          type="submit"
+          className="h-11 w-full rounded-full"
+          disabled={resetPassword.isLoading}
         >
-          <Input
-            label="Password Baru"
-            type="password"
-            autoComplete="new-password"
-            placeholder="Minimal 8 karakter"
-            error={errors.password?.message}
-            {...register('password')}
-          />
-          <Input
-            label="Konfirmasi Password Baru"
-            type="password"
-            autoComplete="new-password"
-            placeholder="Ulangi password baru"
-            error={errors.confirmPassword?.message}
-            {...register('confirmPassword')}
-          />
-          <Button type="submit" className="w-full" disabled={resetPassword.isLoading}>
-            {resetPassword.isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            Simpan Password Baru
-          </Button>
-        </form>
-      </CardContent>
-    </Card>
+          {resetPassword.isLoading && (
+            <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
+          )}
+          Simpan password baru
+        </Button>
+      </form>
+    </section>
   );
 }
 

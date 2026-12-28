@@ -1,9 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import { motion } from 'framer-motion';
 import type { TemplateProps, TemplateTheme } from '../types';
-import type { InvitationSettings } from '@/types';
+import { parseSettings } from '@/lib/invitation-data';
 import { CoverSection } from '@/components/invitation/sections/cover-section';
 import { CoupleSection } from '@/components/invitation/sections/couple-section';
 import { EventsSection } from '@/components/invitation/sections/events-section';
@@ -18,70 +17,29 @@ import { ShareSection } from '@/components/invitation/sections/share-section';
 import { WeddingInfoSection } from '@/components/invitation/sections/wedding-info-section';
 import { InvitationClosingSection } from '@/components/invitation/sections/invitation-closing-section';
 import { MusicPlayer } from '@/components/invitation/sections/music-player';
+import {
+  ClassicEditorialHero,
+  ClassicQuoteCard,
+  ClassicDivider,
+} from '@/components/invitation/sections/editorial-frame';
+import { resolveTemplateTheme } from '@/components/invitation/sections/editorial-helpers';
 import { Ambience } from '@/components/invitation/motion';
-
-function parseSettings(settingsJson: string): InvitationSettings {
-  try {
-    return JSON.parse(settingsJson) as InvitationSettings;
-  } catch {
-    return {};
-  }
-}
 
 export const elegantTheme: TemplateTheme = {
   colors: {
-    primary: '#6B4F3A',
-    secondary: '#C9A86C',
+    primary: '#5C4332',
+    secondary: '#C6A163',
     accent: '#8B6F5C',
-    background: '#FAF6F1',
-    text: '#3D2E1F',
-    textMuted: '#8B7D6B',
+    background: '#FAF7F0',
+    text: '#2F241B',
+    textMuted: '#786958',
   },
   fonts: {
     heading: 'var(--font-playfair), serif',
-    body: 'var(--font-inter), sans-serif',
+    body: 'var(--font-jakarta), sans-serif',
     script: 'var(--font-great-vibes), cursive',
   },
 };
-
-/* The bud is centred on x=100 to match the rules and dots either side of it;
- * drawn from x=80 it sat visibly left of centre. */
-function OrnamentalDivider({ color }: { color: string }) {
-  return (
-    <div className="flex items-center justify-center py-4">
-      <svg
-        width="200"
-        height="24"
-        viewBox="0 0 200 24"
-        fill="none"
-        xmlns="http://www.w3.org/2000/svg"
-      >
-        <path
-          d="M0 12h70M130 12h70"
-          stroke={color}
-          strokeWidth="0.5"
-          opacity="0.5"
-        />
-        <path
-          d="M90 12c0-6 5-10 10-10s10 4 10 10-5 10-10 10-10-4-10-10z"
-          stroke={color}
-          strokeWidth="0.8"
-          fill="none"
-          opacity="0.6"
-        />
-        <path
-          d="M95 12c0-3.5 3-6 5-6s5 2.5 5 6-3 6-5 6-5-2.5-5-6z"
-          stroke={color}
-          strokeWidth="0.5"
-          fill="none"
-          opacity="0.4"
-        />
-        <circle cx="75" cy="12" r="1.5" fill={color} opacity="0.4" />
-        <circle cx="125" cy="12" r="1.5" fill={color} opacity="0.4" />
-      </svg>
-    </div>
-  );
-}
 
 export function ElegantTemplate({
   invitation,
@@ -92,142 +50,91 @@ export function ElegantTemplate({
 }: TemplateProps) {
   const settings = parseSettings(invitation.settings);
   const [isOpened, setIsOpened] = useState(isPreview || false);
-
-  const theme: TemplateTheme = {
-    ...elegantTheme,
-    colors: {
-      ...elegantTheme.colors,
-      ...(settings.primaryColor && { primary: settings.primaryColor }),
-      ...(settings.secondaryColor && { secondary: settings.secondaryColor }),
-    },
-  };
+  const theme = resolveTemplateTheme(elegantTheme, settings);
 
   return (
     <div
       className="min-h-screen"
-      style={{ backgroundColor: theme.colors.background }}
+      style={{
+        backgroundColor: theme.colors.background,
+        color: theme.colors.text,
+        fontFamily: theme.fonts.body,
+      }}
     >
       <Ambience theme={theme} particle="petal" />
-      {/* Cover */}
       {!isPreview && (
         <CoverSection
           invitation={invitation}
           theme={theme}
           guestName={guestName}
           onOpen={() => setIsOpened(true)}
-        particle="petal"
-          />
+          particle="petal"
+          backdropSrc="/studio/mawar.webp"
+        />
       )}
 
-      {/* Music Player */}
       {settings.musicUrl && (
         <MusicPlayer
           musicUrl={settings.musicUrl}
           theme={theme}
           autoPlayOnOpen={isOpened}
-        invitationSlug={invitation.slug}
+          invitationSlug={invitation.slug}
         />
       )}
 
-      {/* Main Content */}
       <div
         className={`transition-opacity duration-1000 ${
           isOpened ? 'opacity-100' : 'pointer-events-none opacity-0'
         }`}
       >
-        {/* Quote Section */}
+        <ClassicEditorialHero
+          theme={theme}
+          eyebrow="Undangan Pernikahan"
+          title="Dengan penuh sukacita"
+          subtitle="Dengan memohon rahmat dan ridha Tuhan Yang Maha Esa, kami mengundang Bapak/Ibu/Saudara/i untuk menghadiri hari bahagia kami."
+          backdropSrc="/studio/mawar.webp"
+        />
+
         {invitation.quote && (
-          <section className="px-6 py-20" style={{ backgroundColor: theme.colors.background }}>
-            <motion.div
-              className="mx-auto max-w-2xl text-center"
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.8 }}
-            >
-              <OrnamentalDivider color={theme.colors.secondary} />
-              <blockquote
-                className="my-8 text-lg italic leading-relaxed sm:text-xl"
-                style={{
-                  color: theme.colors.textMuted,
-                  fontFamily: theme.fonts.body,
-                }}
-              >
-                &ldquo;{invitation.quote}&rdquo;
-              </blockquote>
-              <OrnamentalDivider color={theme.colors.secondary} />
-            </motion.div>
-          </section>
+          <ClassicQuoteCard quote={invitation.quote} theme={theme} />
         )}
 
-        {/* Couple */}
-        <div style={{ backgroundColor: theme.colors.primary + '08' }}>
-          <CoupleSection invitation={invitation} theme={theme} />
-        </div>
-
-        <OrnamentalDivider color={theme.colors.secondary} />
-
-        {/* Events */}
+        <CoupleSection invitation={invitation} theme={theme} />
+        <ClassicDivider theme={theme} />
         <EventsSection invitation={invitation} theme={theme} />
+        <ClassicDivider theme={theme} />
 
-        <OrnamentalDivider color={theme.colors.secondary} />
-
-        {/* Countdown */}
         {settings.showCountdown !== false && (
           <>
-            <div style={{ backgroundColor: theme.colors.primary + '08' }}>
-              <CountdownSection invitation={invitation} theme={theme} />
-            </div>
-            <OrnamentalDivider color={theme.colors.secondary} />
+            <CountdownSection invitation={invitation} theme={theme} />
+            <ClassicDivider theme={theme} />
           </>
         )}
 
-        {/* Love Story */}
         {settings.showLoveStory !== false && (
-          <>
-            <LoveStorySection invitation={invitation} theme={theme} />
-            <OrnamentalDivider color={theme.colors.secondary} />
-          </>
+          <LoveStorySection invitation={invitation} theme={theme} />
         )}
 
-        {/* Gallery */}
         {settings.showGallery !== false && (
-          <>
-            <div style={{ backgroundColor: theme.colors.primary + '08' }}>
-              <GallerySection invitation={invitation} theme={theme} />
-            </div>
-            <OrnamentalDivider color={theme.colors.secondary} />
-          </>
+          <GallerySection invitation={invitation} theme={theme} />
         )}
 
-        {/* Prewedding Video */}
         <VideoSection invitation={invitation} theme={theme} />
 
-        {/* RSVP */}
         {settings.showRsvp !== false && (
-          <>
-            <RsvpSection
-              invitation={invitation}
-              theme={theme}
-              guestName={guestName}
-              personalLink={personalLink}
-              existingRsvp={existingRsvp}
-            />
-            <OrnamentalDivider color={theme.colors.secondary} />
-          </>
+          <RsvpSection
+            invitation={invitation}
+            theme={theme}
+            guestName={guestName}
+            personalLink={personalLink}
+            existingRsvp={existingRsvp}
+          />
         )}
 
-        {/* Gift */}
         {settings.showGift !== false && (
-          <>
-            <div style={{ backgroundColor: theme.colors.primary + '08' }}>
-              <GiftSection invitation={invitation} theme={theme} />
-            </div>
-            <OrnamentalDivider color={theme.colors.secondary} />
-          </>
+          <GiftSection invitation={invitation} theme={theme} />
         )}
 
-        {/* Wishes */}
         {settings.showGuestbook !== false && (
           <WishesSection
             invitation={invitation}

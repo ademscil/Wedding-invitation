@@ -1,18 +1,24 @@
 'use client';
 
-import { readDesign } from '@/lib/studio';
-import { StudioInvitation } from '@/components/studio/invitation';
 import type { CSSProperties } from 'react';
 import { format } from 'date-fns';
 import { id as localeId } from 'date-fns/locale';
-import { Calendar, MousePointerClick, Heart } from 'lucide-react';
+import { Calendar, MousePointerClick } from 'lucide-react';
+import { readDesign } from '@/lib/studio';
+import { StudioInvitation } from '@/components/studio/invitation';
 import type { TemplateProps } from '@/templates/types';
 import { getTemplate, getTemplateTheme } from '@/templates/registry';
 import {
   coupleNames,
   coupleInitials,
   parseGalleryImages,
+  parseSettings,
 } from '@/lib/invitation-data';
+import {
+  alpha,
+  isDarkSurface,
+  resolveTemplateTheme,
+} from './sections/editorial-helpers';
 import { InvitationWatermark } from './watermark';
 
 type InvitationRendererProps = TemplateProps & {
@@ -20,11 +26,6 @@ type InvitationRendererProps = TemplateProps & {
   showWatermark?: boolean;
   isDraftPreview?: boolean;
 };
-
-/** Hex colour plus an alpha suffix, guarding against a malformed theme value. */
-function alpha(hex: string, suffix: string): string {
-  return /^#[0-9a-f]{6}$/i.test(hex) ? `${hex}${suffix}` : hex;
-}
 
 export function InvitationRenderer({
   invitation,
@@ -37,7 +38,12 @@ export function InvitationRenderer({
 }: InvitationRendererProps) {
   const componentName = invitation.template?.componentName || 'elegant';
   const TemplateComponent = getTemplate(componentName);
-  const theme = getTemplateTheme(componentName);
+  const baseTheme = getTemplateTheme(componentName);
+  const theme = resolveTemplateTheme(
+    baseTheme,
+    parseSettings(invitation.settings)
+  );
+  const dark = isDarkSurface(theme.colors.background);
 
   const couple = coupleNames(invitation);
   const initials = coupleInitials(invitation);
@@ -59,7 +65,7 @@ export function InvitationRenderer({
         className="relative isolate min-h-[100svh]"
       >
         {design.cover.src && (
-          <div className="fixed inset-0 -z-10 overflow-hidden" aria-hidden>
+          <div className="fixed inset-0 -z-10 overflow-hidden" aria-hidden="true">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               alt=""
@@ -71,7 +77,7 @@ export function InvitationRenderer({
         )}
         {isDraftPreview && (
           <a
-            className="fixed left-2 top-2 z-[100] rounded-full bg-black/70 px-4 py-2 text-xs text-white"
+            className="fixed left-3 top-3 z-[100] rounded-full bg-[#172f28]/90 px-4 py-2 text-xs font-semibold text-[#fffaf0] shadow-md backdrop-blur-sm"
             href={`/dashboard/invitations/${invitation.id}`}
           >
             Draf · Kembali ke editor
@@ -82,15 +88,13 @@ export function InvitationRenderer({
           style={{ background: design.cover.background }}
         >
           <StudioInvitation
-            {...{
-              invitation,
-              guestName,
-              personalLink,
-              existingRsvp,
-              isPreview,
-              theme,
-              design,
-            }}
+            invitation={invitation}
+            guestName={guestName}
+            personalLink={personalLink}
+            existingRsvp={existingRsvp}
+            isPreview={isPreview}
+            theme={theme}
+            design={design}
           />
         </main>
         {showWatermark && <InvitationWatermark />}
@@ -110,15 +114,14 @@ export function InvitationRenderer({
 
   /*
    * The preview pane inside the dashboard is already a narrow box; framing it
-   * a second time would just shrink the design further, so the stage is only
-   * used for the public page.
+   * a second time would just shrink the design further.
    */
   if (isPreview) return template;
 
   const stageStyle = {
     '--wi-stage-bg': theme.colors.background,
-    '--wi-stage-glow': alpha(theme.colors.secondary, '2a'),
-    '--wi-stage-edge': alpha(theme.colors.secondary, '33'),
+    '--wi-stage-glow': alpha(theme.colors.secondary, dark ? '22' : '2c'),
+    '--wi-stage-edge': alpha(theme.colors.secondary, dark ? '45' : '55'),
   } as CSSProperties;
 
   return (
@@ -136,34 +139,33 @@ export function InvitationRenderer({
           <img
             src={ambientPhoto}
             alt=""
-            className="h-full w-full scale-110 transform object-cover opacity-15 blur-3xl filter"
+            className="h-full w-full scale-110 object-cover opacity-20 blur-3xl motion-reduce:hidden"
           />
           <div
             className="absolute inset-0"
             style={{
-              background: `radial-gradient(ellipse at center, transparent 30%, ${theme.colors.background} 85%)`,
+              background: `radial-gradient(ellipse at center, transparent 28%, ${theme.colors.background} 86%)`,
             }}
           />
         </div>
       )}
 
-      {/* Desktop Left Showcase Pane (Screens >= 1024px) */}
+      {/* Desktop Left Showcase Pane */}
       <aside
         aria-hidden="true"
-        className="pointer-events-none fixed left-8 top-1/2 z-20 hidden max-w-[280px] -translate-y-1/2 flex-col space-y-6 text-left lg:flex xl:left-14 xl:max-w-xs"
+        className="pointer-events-none fixed left-8 top-1/2 z-20 hidden max-w-[270px] -translate-y-1/2 flex-col space-y-5 text-left lg:flex xl:left-14 xl:max-w-xs"
         style={{ color: theme.colors.text }}
       >
-        {/* Monogram Seal */}
         <div
-          className="flex h-16 w-16 items-center justify-center rounded-2xl border shadow-lg backdrop-blur-md"
+          className="flex h-16 w-16 items-center justify-center rounded-full border shadow-sm backdrop-blur-sm"
           style={{
-            borderColor: theme.colors.secondary + '50',
-            backgroundColor: theme.colors.secondary + '18',
+            borderColor: alpha(theme.colors.secondary, '70'),
+            backgroundColor: alpha(theme.colors.secondary, '18'),
             color: theme.colors.primary,
           }}
         >
           <span
-            className="font-serif text-2xl tracking-widest"
+            className="text-xl tracking-widest"
             style={{ fontFamily: theme.fonts.heading }}
           >
             {initials}
@@ -172,37 +174,40 @@ export function InvitationRenderer({
 
         <div>
           <p
-            className="text-xs font-medium uppercase tracking-[0.3em]"
+            className="text-[11px] font-semibold uppercase tracking-[0.28em]"
             style={{ color: theme.colors.secondary }}
           >
             The Wedding Of
           </p>
-          <h1
-            className="mt-2 text-3xl font-semibold leading-tight drop-shadow-sm xl:text-4xl"
+          <p
+            className="mt-2 text-3xl font-medium leading-tight tracking-[-0.02em] xl:text-4xl"
             style={{
               fontFamily: theme.fonts.heading,
               color: theme.colors.text,
             }}
           >
             {couple}
-          </h1>
+          </p>
         </div>
 
         {formattedDate && (
           <div
-            className="flex items-center gap-2.5 text-xs xl:text-sm"
+            className="flex items-center gap-2 text-xs xl:text-sm"
             style={{ color: theme.colors.textMuted }}
           >
-            <Calendar size={16} style={{ color: theme.colors.primary }} />
+            <Calendar
+              className="h-4 w-4 shrink-0"
+              style={{ color: theme.colors.secondary }}
+            />
             <span>{formattedDate}</span>
           </div>
         )}
 
         {invitation.quote && (
           <blockquote
-            className="line-clamp-3 border-l-2 pl-3 text-xs italic leading-relaxed opacity-75"
+            className="line-clamp-3 border-l-2 pl-3 text-xs italic leading-relaxed opacity-80"
             style={{
-              borderColor: theme.colors.primary,
+              borderColor: alpha(theme.colors.secondary, '80'),
               color: theme.colors.textMuted,
             }}
           >
@@ -211,70 +216,63 @@ export function InvitationRenderer({
         )}
 
         <div
-          className="flex items-center gap-2 pt-2 text-xs font-medium opacity-80"
+          className="flex items-center gap-2 pt-2 text-xs font-medium opacity-75"
           style={{ color: theme.colors.textMuted }}
         >
           <MousePointerClick
-            size={15}
-            className="animate-bounce"
+            className="h-4 w-4 shrink-0"
             style={{ color: theme.colors.primary }}
           />
           <span>Gulir kartu untuk membaca undangan</span>
         </div>
       </aside>
 
-      {/* Desktop Right Showcase Pane (Screens >= 1280px) */}
+      {/* Desktop Right Info Card */}
       <aside
         aria-hidden="true"
-        className="pointer-events-none fixed right-8 top-1/2 z-20 hidden max-w-xs -translate-y-1/2 flex-col items-end space-y-4 text-right xl:right-14 xl:flex"
+        className="pointer-events-none fixed right-8 top-1/2 z-20 hidden max-w-[230px] -translate-y-1/2 flex-col items-end space-y-3 text-right xl:right-14 xl:flex"
         style={{ color: theme.colors.textMuted }}
       >
         <div
-          className="space-y-1 rounded-xl border px-4 py-3 text-xs shadow-md backdrop-blur-md"
+          className="space-y-1 rounded-2xl border px-4 py-3 text-xs shadow-sm backdrop-blur-md"
           style={{
-            borderColor: theme.colors.secondary + '30',
-            backgroundColor: theme.colors.background + 'B3',
+            borderColor: alpha(theme.colors.secondary, '40'),
+            backgroundColor: alpha(theme.colors.background, dark ? 'b3' : 'd9'),
           }}
         >
           <p className="font-semibold" style={{ color: theme.colors.primary }}>
-            Undangan Digital Resmi
+            {invitation.template?.name || 'Undangan Digital'}
           </p>
-          <p className="text-[11px] opacity-80">
+          <p className="text-[11px] leading-relaxed opacity-80">
             Dipersiapkan khusus untuk momen istimewa kedua mempelai
           </p>
-        </div>
-
-        <div className="flex items-center gap-1.5 text-[11px] opacity-60">
-          <span>WedInvite Luxury Studio</span>
-          <Heart size={11} className="fill-current text-rose-500" />
         </div>
       </aside>
 
       {/* Draft Preview Bar */}
       {isDraftPreview && (
-        <div className="fixed inset-x-0 top-0 z-[100] flex items-center justify-between bg-amber-600/95 px-4 py-2 text-xs font-medium text-white shadow-md backdrop-blur-sm">
-          <span>
-            Mode Pratinjau (Draft) — Undangan ini belum dipublikasikan
-          </span>
+        <div className="fixed inset-x-0 top-0 z-[100] flex items-center justify-between gap-3 bg-[#172f28]/95 px-4 py-2 text-xs font-medium text-[#fffaf0] shadow-md backdrop-blur-sm">
+          <span>Mode Pratinjau (Draf) — Undangan ini belum dipublikasikan</span>
           <a
             href={`/dashboard/invitations/${invitation.id}`}
-            className="rounded bg-white/20 px-2.5 py-1 text-xs font-semibold text-white transition-colors hover:bg-white/30"
+            className="shrink-0 rounded-full bg-[#e4bd80] px-3 py-1 text-xs font-semibold text-[#172f28] transition-colors hover:bg-[#edd09d]"
           >
             Kembali ke Editor
           </a>
         </div>
       )}
 
-      {/* The Central Canvas (Smartphone Frame on Desktop, Full-bleed on Mobile) */}
-      <div
-        className={
-          isDraftPreview
-            ? 'wi-canvas pt-8 lg:my-8 lg:overflow-hidden lg:rounded-[36px] lg:border lg:border-white/15 lg:shadow-[0_30px_100px_-15px_rgba(0,0,0,0.7)]'
-            : 'wi-canvas lg:my-8 lg:overflow-hidden lg:rounded-[36px] lg:border lg:border-white/15 lg:shadow-[0_30px_100px_-15px_rgba(0,0,0,0.7)]'
-        }
+      {/* Central Invitation Column */}
+      <main
+        className={`wi-canvas ${
+          isDraftPreview ? 'pt-9' : ''
+        } lg:my-8 lg:overflow-hidden lg:rounded-[34px]`}
+        style={{
+          borderColor: alpha(theme.colors.secondary, '45'),
+        }}
       >
         {template}
-      </div>
+      </main>
 
       {showWatermark && <InvitationWatermark />}
     </div>

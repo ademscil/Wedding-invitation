@@ -5,11 +5,15 @@ import { motion } from 'framer-motion';
 import { Copy, Check, Gift } from 'lucide-react';
 import type { Invitation } from '@prisma/client';
 import type { TemplateTheme } from '@/templates/types';
-import { SectionHeading } from '../motion';
-import { parseSettings, isSectionVisible } from '@/lib/invitation-data';
 import type { BankAccount } from '@/types';
-import { parseBankAccounts } from '@/lib/invitation-data';
+import {
+  parseSettings,
+  isSectionVisible,
+  parseBankAccounts,
+} from '@/lib/invitation-data';
 import { trackEvent } from '@/lib/public-api';
+import { SectionHeading, useReducedMotion } from '../motion';
+import { alpha, contrastInk } from './editorial-helpers';
 
 interface GiftSectionProps {
   invitation: Invitation;
@@ -27,7 +31,9 @@ function BankCard({
   index: number;
   invitationSlug: string;
 }) {
+  const reduced = useReducedMotion();
   const [copied, setCopied] = useState(false);
+  const copiedInk = contrastInk(theme.colors.primary);
 
   const handleCopy = async () => {
     trackEvent(invitationSlug, 'GIFT_CLICK', { bank: account.bankName });
@@ -36,58 +42,50 @@ function BankCard({
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      const textArea = document.createElement('textarea');
-      textArea.value = account.accountNumber;
-      textArea.style.position = 'fixed';
-      textArea.style.left = '-9999px';
-      document.body.appendChild(textArea);
-      textArea.select();
-      document.execCommand('copy');
-      document.body.removeChild(textArea);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
+      window.prompt('Salin nomor rekening', account.accountNumber);
     }
   };
 
   return (
-    <motion.div
-      className="relative overflow-hidden rounded-2xl border p-5 sm:p-6 shadow-md text-left transition-all"
+    <motion.article
+      className="relative overflow-hidden rounded-[22px] border p-5 text-left shadow-sm sm:p-6"
       style={{
-        borderColor: theme.colors.secondary + '40',
-        background: `linear-gradient(135deg, ${theme.colors.background} 0%, ${theme.colors.secondary}15 100%)`,
+        borderColor: alpha(theme.colors.secondary, '55'),
+        background: `linear-gradient(135deg, ${alpha(theme.colors.secondary, '12')} 0%, ${alpha(theme.colors.primary, '12')} 100%)`,
       }}
-      initial={{ opacity: 0, y: 24 }}
+      initial={reduced ? undefined : { opacity: 0, y: 20 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true }}
-      transition={{ duration: 0.6, delay: index * 0.12 }}
+      transition={{ duration: 0.55, delay: index * 0.1 }}
     >
-      {/* Top row: Chip and Bank Name */}
-      <div className="flex items-center justify-between mb-4">
-        {/* Sim Chip Icon */}
+      <div className="mb-4 flex items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <div
-            className="h-7 w-9 rounded-md border flex items-center justify-center shadow-inner"
+            aria-hidden="true"
+            className="flex h-7 w-9 items-center justify-center rounded-md border"
             style={{
-              borderColor: theme.colors.primary + '60',
-              backgroundColor: theme.colors.primary + '20',
+              borderColor: alpha(theme.colors.secondary, '80'),
+              backgroundColor: alpha(theme.colors.secondary, '24'),
             }}
           >
             <div
-              className="h-4 w-6 border-t border-b grid grid-cols-2 opacity-70"
+              className="grid h-4 w-6 grid-cols-2 border-y opacity-70"
               style={{ borderColor: theme.colors.primary }}
             />
           </div>
-          <span className="text-[10px] tracking-widest uppercase opacity-60" style={{ color: theme.colors.textMuted }}>
-            Cashless Gift
+          <span
+            className="text-[10px] font-semibold uppercase tracking-[0.2em] opacity-70"
+            style={{ color: theme.colors.textMuted }}
+          >
+            Amplop Digital
           </span>
         </div>
 
-        {/* Bank Name Badge */}
         <span
-          className="px-3 py-1 rounded-full text-xs font-bold tracking-wider uppercase border shadow-sm"
+          className="rounded-full border px-3 py-1 text-xs font-semibold uppercase tracking-wider"
           style={{
-            borderColor: theme.colors.secondary + '60',
-            backgroundColor: theme.colors.primary + '15',
+            borderColor: alpha(theme.colors.secondary, '70'),
+            backgroundColor: alpha(theme.colors.primary, '14'),
             color: theme.colors.primary,
           }}
         >
@@ -95,30 +93,34 @@ function BankCard({
         </span>
       </div>
 
-      {/* Account Number */}
       <div className="my-3">
-        <p className="text-[10px] uppercase tracking-wider opacity-60 mb-1" style={{ color: theme.colors.textMuted }}>
+        <p
+          className="mb-1 text-[10px] font-semibold uppercase tracking-[0.18em] opacity-65"
+          style={{ color: theme.colors.textMuted }}
+        >
           Nomor Rekening
         </p>
         <p
-          className="text-xl sm:text-2xl font-mono font-semibold tracking-wider select-all"
-          style={{
-            color: theme.colors.text,
-            letterSpacing: '0.08em',
-          }}
+          className="select-all font-mono text-xl font-semibold tracking-[0.08em] tabular-nums sm:text-2xl"
+          style={{ color: theme.colors.text }}
         >
           {account.accountNumber}
         </p>
       </div>
 
-      {/* Bottom row: Account Holder and Copy Button */}
-      <div className="mt-4 pt-3 border-t flex items-center justify-between gap-3" style={{ borderColor: theme.colors.secondary + '25' }}>
-        <div>
-          <p className="text-[10px] uppercase tracking-wider opacity-60" style={{ color: theme.colors.textMuted }}>
+      <div
+        className="mt-4 flex items-center justify-between gap-3 border-t pt-3.5"
+        style={{ borderColor: alpha(theme.colors.secondary, '30') }}
+      >
+        <div className="min-w-0">
+          <p
+            className="text-[10px] font-semibold uppercase tracking-[0.16em] opacity-65"
+            style={{ color: theme.colors.textMuted }}
+          >
             Atas Nama
           </p>
           <p
-            className="text-xs sm:text-sm font-medium tracking-wide uppercase truncate max-w-[180px] sm:max-w-[220px]"
+            className="truncate text-xs font-semibold uppercase tracking-wide sm:text-sm"
             style={{ color: theme.colors.text }}
           >
             {account.accountHolder}
@@ -126,48 +128,66 @@ function BankCard({
         </div>
 
         <button
+          type="button"
           onClick={handleCopy}
-          className="inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-medium uppercase tracking-wider transition-all active:scale-95 shadow-sm"
+          aria-live="polite"
+          className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full border px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.12em] transition-opacity hover:opacity-90"
           style={{
-            borderColor: copied ? theme.colors.primary : theme.colors.secondary + '70',
-            color: copied ? '#ffffff' : theme.colors.text,
-            backgroundColor: copied ? theme.colors.primary : theme.colors.secondary + '25',
+            borderColor: copied
+              ? theme.colors.primary
+              : alpha(theme.colors.secondary, '80'),
+            color: copied ? copiedInk : theme.colors.text,
+            backgroundColor: copied
+              ? theme.colors.primary
+              : alpha(theme.colors.secondary, '24'),
           }}
         >
           {copied ? (
             <>
-              <Check size={13} className="stroke-[2.5]" />
-              Tersalin!
+              <Check size={13} className="stroke-[2.5]" aria-hidden="true" />
+              Tersalin
             </>
           ) : (
             <>
-              <Copy size={13} />
+              <Copy size={13} aria-hidden="true" />
               Salin
             </>
           )}
         </button>
       </div>
-    </motion.div>
+    </motion.article>
   );
 }
 
 export function GiftSection({ invitation, theme }: GiftSectionProps) {
-  const visible = isSectionVisible(parseSettings(invitation.settings), 'showGift');
+  const visible = isSectionVisible(
+    parseSettings(invitation.settings),
+    'showGift'
+  );
   const accounts = parseBankAccounts(invitation.bankAccounts);
 
   if (!visible || accounts.length === 0) return null;
 
   return (
-    <section className="px-6 py-20" style={{ backgroundColor: theme.colors.background }}>
-      <div className="mx-auto max-w-lg">
+    <section
+      className="px-6 py-20"
+      style={{ backgroundColor: theme.colors.background }}
+    >
+      <div className="mx-auto max-w-md">
         <SectionHeading
           title="Amplop Digital"
-          subtitle="Doa restu Anda adalah karunia terindah, namun jika ingin memberikan tanda kasih, Anda dapat mengirimkannya melalui:"
+          subtitle="Doa restu Anda adalah karunia terindah. Apabila ingin memberikan tanda kasih, dapat disampaikan melalui:"
           theme={theme}
-          icon={<Gift size={24} style={{ color: theme.colors.primary }} />}
+          icon={
+            <Gift
+              size={22}
+              aria-hidden="true"
+              style={{ color: theme.colors.primary }}
+            />
+          }
         />
 
-        <div className="mt-8 space-y-4">
+        <div className="mt-6 space-y-4">
           {accounts.map((account, index) => (
             <BankCard
               key={account.id}

@@ -1,9 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import { motion } from 'framer-motion';
 import type { TemplateProps, TemplateTheme } from '../types';
-import type { InvitationSettings } from '@/types';
+import { parseSettings, coupleInitials } from '@/lib/invitation-data';
 import { CoverSection } from '@/components/invitation/sections/cover-section';
 import { CoupleSection } from '@/components/invitation/sections/couple-section';
 import { TimelineEventsSection } from '@/components/invitation/sections/timeline-events-section';
@@ -18,15 +17,13 @@ import { WeddingInfoSection } from '@/components/invitation/sections/wedding-inf
 import { ShareSection } from '@/components/invitation/sections/share-section';
 import { InvitationClosingSection } from '@/components/invitation/sections/invitation-closing-section';
 import { MusicPlayer } from '@/components/invitation/sections/music-player';
+import {
+  ClassicEditorialHero,
+  ClassicQuoteCard,
+  ClassicDivider,
+} from '@/components/invitation/sections/editorial-frame';
+import { resolveTemplateTheme } from '@/components/invitation/sections/editorial-helpers';
 import { Ambience } from '@/components/invitation/motion';
-
-function parseSettings(s: string): InvitationSettings {
-  try {
-    return JSON.parse(s) as InvitationSettings;
-  } catch {
-    return {};
-  }
-}
 
 export const theme: TemplateTheme = {
   colors: {
@@ -35,7 +32,7 @@ export const theme: TemplateTheme = {
     accent: '#9E4F5A',
     background: '#FBF4EA',
     text: '#3A2417',
-    textMuted: '#8A6E56',
+    textMuted: '#816550',
   },
   fonts: {
     heading: 'var(--font-playfair), serif',
@@ -44,157 +41,124 @@ export const theme: TemplateTheme = {
   },
 };
 
-function ArchMonogram({ bride, groom }: { bride: string; groom: string }) {
-  // Groom's initial first, as the names are shown everywhere else.
-  const initials = `${groom.charAt(0)}${bride.charAt(0)}`.toUpperCase();
-  return (
-    <motion.div
-      className="flex flex-col items-center py-10"
-      initial={{ opacity: 0, scale: 0.8 }}
-      whileInView={{ opacity: 1, scale: 1 }}
-      viewport={{ once: true }}
-      transition={{ duration: 0.7 }}
-    >
-      <div
-        className="flex h-20 w-20 items-center justify-center rounded-full border text-2xl"
-        style={{ borderColor: theme.colors.secondary, color: theme.colors.primary, fontFamily: theme.fonts.script }}
-      >
-        {initials}
-      </div>
-    </motion.div>
-  );
-}
-
-// Staggered line-by-line reveal, matching the reference video's greeting animation
-function StaggeredGreeting({
-  bride,
-  brideParents,
-  groom,
-  groomParents,
-}: {
-  bride: string;
-  brideParents?: string | null;
-  groom: string;
-  groomParents?: string | null;
-}) {
-  const lines = [
-    'Assalamu\u2019alaikum Warahmatullahi Wabarakatuh',
-    'Dengan penuh syukur, kami mengundang Bapak/Ibu/Saudara/i untuk hadir pada pernikahan kami:',
-    `${bride}${brideParents ? ` (Putri dari ${brideParents})` : ''}`,
-    '&',
-    `${groom}${groomParents ? ` (Putra dari ${groomParents})` : ''}`,
-  ];
-
-  return (
-    <section className="px-6 py-20" style={{ backgroundColor: theme.colors.background }}>
-      <div className="mx-auto max-w-xl text-center">
-        {lines.map((line, i) => (
-          <motion.p
-            key={i}
-            className={i === 2 || i === 4 ? 'my-3 text-2xl' : i === 3 ? 'my-1 text-lg' : 'mb-4 text-sm leading-relaxed'}
-            style={{
-              color: i === 2 || i === 4 ? theme.colors.primary : theme.colors.textMuted,
-              fontFamily: i === 2 || i === 4 ? theme.fonts.script : theme.fonts.body,
-            }}
-            initial={{ opacity: 0, y: 16 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.6, delay: i * 0.25 }}
-          >
-            {line}
-          </motion.p>
-        ))}
-      </div>
-    </section>
-  );
-}
-
-function ArchDivider() {
-  return (
-    <div className="flex items-center justify-center gap-3 py-6">
-      <div className="h-px w-16" style={{ backgroundColor: theme.colors.secondary + '80' }} />
-      <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
-        <path
-          d="M14 2c-6.6 0-12 5.4-12 12s5.4 12 12 12 12-5.4 12-12"
-          stroke={theme.colors.secondary}
-          strokeWidth="1"
-          opacity="0.7"
-        />
-        <circle cx="14" cy="14" r="2.5" fill={theme.colors.primary} opacity="0.7" />
-      </svg>
-      <div className="h-px w-16" style={{ backgroundColor: theme.colors.secondary + '80' }} />
-    </div>
-  );
-}
-
-export function VintageArchTemplate({ invitation, guestName, personalLink, existingRsvp, isPreview }: TemplateProps) {
-  const settings = parseSettings((invitation.settings as string) || '{}');
+export function VintageArchTemplate({
+  invitation,
+  guestName,
+  personalLink,
+  existingRsvp,
+  isPreview,
+}: TemplateProps) {
+  const settings = parseSettings(invitation.settings);
   const [isOpened, setIsOpened] = useState(isPreview || false);
+  const resolvedTheme = resolveTemplateTheme(theme, settings);
+  const initials = coupleInitials(invitation);
 
   return (
-    <div style={{ backgroundColor: theme.colors.background, color: theme.colors.text, fontFamily: theme.fonts.body }}>
-      <Ambience theme={theme} particle="petal" />
+    <div
+      className="min-h-screen"
+      style={{
+        backgroundColor: resolvedTheme.colors.background,
+        color: resolvedTheme.colors.text,
+        fontFamily: resolvedTheme.fonts.body,
+      }}
+    >
+      <Ambience theme={resolvedTheme} particle="petal" />
       {!isPreview && (
-        <CoverSection invitation={invitation} guestName={guestName} theme={theme} onOpen={() => setIsOpened(true)} particle="petal"
-          />
+        <CoverSection
+          invitation={invitation}
+          guestName={guestName}
+          theme={resolvedTheme}
+          onOpen={() => setIsOpened(true)}
+          particle="petal"
+          backdropSrc="/studio/mawar.webp"
+        />
       )}
 
       {settings.musicUrl && (
-        <MusicPlayer musicUrl={settings.musicUrl} theme={theme} autoPlayOnOpen={isOpened} />
+        <MusicPlayer
+          musicUrl={settings.musicUrl}
+          theme={resolvedTheme}
+          autoPlayOnOpen={isOpened}
+          invitationSlug={invitation.slug}
+        />
       )}
 
-      <div className={`transition-opacity duration-1000 ${isOpened ? 'opacity-100' : 'pointer-events-none opacity-0'}`}>
-        <StaggeredGreeting
-          bride={invitation.brideName}
-          brideParents={invitation.brideParents}
-          groom={invitation.groomName}
-          groomParents={invitation.groomParents}
-        />
+      <div
+        className={`transition-opacity duration-1000 ${
+          isOpened ? 'opacity-100' : 'pointer-events-none opacity-0'
+        }`}
+      >
+        <ClassicEditorialHero
+          theme={resolvedTheme}
+          eyebrow="Assalamu'alaikum Wr. Wb."
+          title="Dengan penuh syukur"
+          subtitle="Kami mengundang Bapak/Ibu/Saudara/i untuk hadir dan memberikan doa restu pada hari pernikahan kami."
+          backdropSrc="/studio/mawar.webp"
+        >
+          <div
+            className="mx-auto mt-4 flex h-16 w-16 items-center justify-center rounded-full border text-lg tracking-[0.14em]"
+            style={{
+              borderColor: resolvedTheme.colors.secondary,
+              color: resolvedTheme.colors.primary,
+              fontFamily: resolvedTheme.fonts.heading,
+            }}
+          >
+            {initials}
+          </div>
+        </ClassicEditorialHero>
 
         {invitation.quote && (
-          <section className="px-6 pb-16 text-center" style={{ backgroundColor: theme.colors.background }}>
-            <motion.blockquote
-              className="mx-auto max-w-lg text-lg italic leading-relaxed"
-              style={{ color: theme.colors.textMuted, fontFamily: theme.fonts.body }}
-              initial={{ opacity: 0, y: 16 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.7 }}
-            >
-              &ldquo;{invitation.quote}&rdquo;
-            </motion.blockquote>
-            <ArchMonogram groom={invitation.groomName} bride={invitation.brideName} />
-          </section>
+          <ClassicQuoteCard quote={invitation.quote} theme={resolvedTheme} />
         )}
 
-        <CoupleSection invitation={invitation} theme={theme} />
-        <ArchDivider />
-        <TimelineEventsSection invitation={invitation} theme={theme} />
-        <CountdownSection invitation={invitation} theme={theme} />
+        <CoupleSection invitation={invitation} theme={resolvedTheme} />
+        <ClassicDivider theme={resolvedTheme} />
+        <TimelineEventsSection invitation={invitation} theme={resolvedTheme} />
+        <ClassicDivider theme={resolvedTheme} />
 
-        {!isPreview && (
-          <>
-            <LoveStorySection invitation={invitation} theme={theme} />
-            <ArchDivider />
-            <GallerySection invitation={invitation} theme={theme} />
-            <ArchDivider />
-            {/* Prewedding Video */}
-            <VideoSection invitation={invitation} theme={theme} />
-
-            <RsvpSection
-              invitation={invitation}
-              theme={theme}
-              guestName={guestName}
-              personalLink={personalLink}
-              existingRsvp={existingRsvp}
-            />
-            <GiftSection invitation={invitation} theme={theme} />
-            <WishesSection invitation={invitation} theme={theme} />
-            <WeddingInfoSection invitation={invitation} theme={theme} />
-            <ShareSection invitation={invitation} theme={theme} />
-            <InvitationClosingSection invitation={invitation} theme={theme} />
-          </>
+        {settings.showCountdown !== false && (
+          <CountdownSection invitation={invitation} theme={resolvedTheme} />
         )}
+
+        {settings.showLoveStory !== false && (
+          <LoveStorySection invitation={invitation} theme={resolvedTheme} />
+        )}
+
+        {settings.showGallery !== false && (
+          <GallerySection invitation={invitation} theme={resolvedTheme} />
+        )}
+
+        <VideoSection invitation={invitation} theme={resolvedTheme} />
+
+        {settings.showRsvp !== false && (
+          <RsvpSection
+            invitation={invitation}
+            theme={resolvedTheme}
+            guestName={guestName}
+            personalLink={personalLink}
+            existingRsvp={existingRsvp}
+          />
+        )}
+
+        {settings.showGift !== false && (
+          <GiftSection invitation={invitation} theme={resolvedTheme} />
+        )}
+
+        {settings.showGuestbook !== false && (
+          <WishesSection
+            invitation={invitation}
+            theme={resolvedTheme}
+            guestName={guestName}
+          />
+        )}
+
+        <WeddingInfoSection invitation={invitation} theme={resolvedTheme} />
+        <ShareSection invitation={invitation} theme={resolvedTheme} />
+        <InvitationClosingSection
+          invitation={invitation}
+          theme={resolvedTheme}
+          greeting="Wassalamu'alaikum Warahmatullahi Wabarakatuh"
+        />
       </div>
     </div>
   );

@@ -5,9 +5,10 @@ import { motion } from 'framer-motion';
 import { Check, Send } from 'lucide-react';
 import type { Invitation } from '@prisma/client';
 import type { TemplateTheme } from '@/templates/types';
-import { SectionHeading, Celebration } from '../motion';
+import { SectionHeading, Celebration, useReducedMotion } from '../motion';
 import { parseSettings, isSectionVisible } from '@/lib/invitation-data';
 import { trpcMutate, PublicApiError } from '@/lib/public-api';
+import { alpha, contrastInk } from './editorial-helpers';
 
 interface RsvpSectionProps {
   invitation: Invitation;
@@ -23,6 +24,12 @@ interface RsvpSectionProps {
 
 type RsvpStatus = 'ATTENDING' | 'NOT_ATTENDING' | 'MAYBE';
 
+const STATUS_OPTIONS: { value: RsvpStatus; label: string }[] = [
+  { value: 'ATTENDING', label: 'Hadir' },
+  { value: 'NOT_ATTENDING', label: 'Tidak Hadir' },
+  { value: 'MAYBE', label: 'Mungkin' },
+];
+
 export function RsvpSection({
   invitation,
   theme,
@@ -30,13 +37,15 @@ export function RsvpSection({
   personalLink,
   existingRsvp,
 }: RsvpSectionProps) {
-  // Owners can hide this section from the invitation settings.
-  const visible = isSectionVisible(parseSettings(invitation.settings), 'showRsvp');
+  const reduced = useReducedMotion();
+  const visible = isSectionVisible(
+    parseSettings(invitation.settings),
+    'showRsvp'
+  );
+  const btnInk = contrastInk(theme.colors.primary);
 
   const hasExistingRsvp = Boolean(
-    existingRsvp &&
-      existingRsvp.status &&
-      existingRsvp.status !== 'PENDING'
+    existingRsvp?.status && existingRsvp.status !== 'PENDING'
   );
   const [isEditingExisting, setIsEditingExisting] = useState(false);
 
@@ -45,7 +54,9 @@ export function RsvpSection({
     (existingRsvp?.status as RsvpStatus) || ''
   );
   const [guestCount, setGuestCount] = useState(existingRsvp?.guestCount || 1);
-  const [dietaryNotes, setDietaryNotes] = useState(existingRsvp?.dietaryNotes || '');
+  const [dietaryNotes, setDietaryNotes] = useState(
+    existingRsvp?.dietaryNotes || ''
+  );
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [error, setError] = useState('');
@@ -66,7 +77,6 @@ export function RsvpSection({
         guestCount,
         dietaryNotes: dietaryNotes.trim() || undefined,
       });
-
       setIsSubmitted(true);
     } catch (err) {
       setError(
@@ -81,15 +91,12 @@ export function RsvpSection({
 
   if (!visible) return null;
 
-  const statusOptions: { value: RsvpStatus; label: string; emoji: string }[] = [
-    { value: 'ATTENDING', label: 'Hadir', emoji: '' },
-    { value: 'NOT_ATTENDING', label: 'Tidak Hadir', emoji: '' },
-    { value: 'MAYBE', label: 'Mungkin', emoji: '' },
-  ];
-
   return (
-    <section className="px-6 py-20" style={{ backgroundColor: theme.colors.background }}>
-      <div className="mx-auto max-w-lg">
+    <section
+      className="px-6 py-20"
+      style={{ backgroundColor: theme.colors.background }}
+    >
+      <div className="mx-auto max-w-md">
         <SectionHeading
           title="Konfirmasi Kehadiran"
           subtitle="Kami menantikan kehadiran Anda"
@@ -97,19 +104,18 @@ export function RsvpSection({
         />
 
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
+          className="rounded-[24px] border p-6 shadow-sm sm:p-7"
+          style={{
+            borderColor: alpha(theme.colors.secondary, '48'),
+            backgroundColor: alpha(theme.colors.secondary, '0c'),
+          }}
+          initial={reduced ? undefined : { opacity: 0, y: 18 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
-          transition={{ duration: 0.6, delay: 0.2 }}
+          transition={{ duration: 0.6 }}
         >
           {isSubmitted ? (
-            <motion.div
-              className="relative overflow-hidden rounded-2xl border p-8 text-center"
-              style={{ borderColor: theme.colors.secondary + '40' }}
-              initial={{ opacity: 0, scale: 0.92, y: 12 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-            >
+            <div role="status" className="relative overflow-hidden py-4 text-center">
               <Celebration
                 colors={[
                   theme.colors.primary,
@@ -117,25 +123,18 @@ export function RsvpSection({
                   theme.colors.accent,
                 ]}
               />
-
-              <motion.div
-                className="relative mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full"
-                style={{ backgroundColor: theme.colors.primary + '15' }}
-                initial={{ scale: 0 }}
-                animate={{ scale: 1 }}
-                transition={{ type: 'spring', stiffness: 260, damping: 14, delay: 0.15 }}
+              <div
+                className="relative mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full"
+                style={{ backgroundColor: alpha(theme.colors.primary, '1f') }}
               >
-                <motion.span
-                  initial={{ scale: 0, rotate: -45 }}
-                  animate={{ scale: 1, rotate: 0 }}
-                  transition={{ type: 'spring', stiffness: 320, damping: 16, delay: 0.35 }}
-                >
-                  <Check size={32} style={{ color: theme.colors.primary }} />
-                </motion.span>
-              </motion.div>
-
+                <Check
+                  size={28}
+                  aria-hidden="true"
+                  style={{ color: theme.colors.primary }}
+                />
+              </div>
               <h3
-                className="mb-2 text-xl"
+                className="text-2xl font-medium"
                 style={{
                   color: theme.colors.text,
                   fontFamily: theme.fonts.heading,
@@ -144,7 +143,7 @@ export function RsvpSection({
                 Terima Kasih!
               </h3>
               <p
-                className="text-sm"
+                className="mt-2 text-sm"
                 style={{
                   color: theme.colors.textMuted,
                   fontFamily: theme.fonts.body,
@@ -152,47 +151,42 @@ export function RsvpSection({
               >
                 Konfirmasi kehadiran Anda telah kami terima.
               </p>
-            </motion.div>
+            </div>
           ) : hasExistingRsvp && !isEditingExisting ? (
-            <motion.div
-              className="relative overflow-hidden rounded-2xl border p-8 text-center"
-              style={{
-                borderColor: theme.colors.secondary + '40',
-                backgroundColor: theme.colors.secondary + '0a',
-              }}
-              initial={{ opacity: 0, scale: 0.95 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.4 }}
-            >
+            <div role="status" className="py-3 text-center">
               <div
-                className="relative mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full"
-                style={{ backgroundColor: theme.colors.primary + '18' }}
+                className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full"
+                style={{ backgroundColor: alpha(theme.colors.primary, '1f') }}
               >
-                <Check size={28} style={{ color: theme.colors.primary }} />
+                <Check
+                  size={26}
+                  aria-hidden="true"
+                  style={{ color: theme.colors.primary }}
+                />
               </div>
               <h3
-                className="mb-1 text-xl"
+                className="text-2xl font-medium"
                 style={{
                   color: theme.colors.text,
                   fontFamily: theme.fonts.heading,
                 }}
               >
-                Terima Kasih, {name}!
+                Terima Kasih, {name}
               </h3>
               <p
-                className="text-sm"
+                className="mt-2 text-sm"
                 style={{
                   color: theme.colors.textMuted,
                   fontFamily: theme.fonts.body,
                 }}
               >
-                Konfirmasi kehadiran Anda telah tercatat:{' '}
+                Status tercatat:{' '}
                 <strong style={{ color: theme.colors.primary }}>
                   {status === 'ATTENDING'
                     ? `Hadir (${guestCount} orang)`
                     : status === 'NOT_ATTENDING'
-                    ? 'Tidak Dapat Hadir'
-                    : 'Mungkin Hadir'}
+                      ? 'Tidak Dapat Hadir'
+                      : 'Mungkin Hadir'}
                 </strong>
               </p>
               {dietaryNotes && (
@@ -206,35 +200,31 @@ export function RsvpSection({
                   &ldquo;{dietaryNotes}&rdquo;
                 </p>
               )}
-              <div className="mt-6">
-                <button
-                  type="button"
-                  onClick={() => setIsEditingExisting(true)}
-                  className="inline-flex items-center rounded-full border px-5 py-2 text-xs font-semibold uppercase tracking-wider transition-all hover:opacity-80"
-                  style={{
-                    borderColor: theme.colors.secondary + '80',
-                    color: theme.colors.text,
-                    backgroundColor: 'transparent',
-                    fontFamily: theme.fonts.body,
-                  }}
-                >
-                  Ubah Konfirmasi
-                </button>
-              </div>
-            </motion.div>
+              <button
+                type="button"
+                onClick={() => setIsEditingExisting(true)}
+                className="mt-6 inline-flex min-h-10 items-center rounded-full border px-5 py-2 text-xs font-semibold uppercase tracking-[0.14em] transition-opacity hover:opacity-80"
+                style={{
+                  borderColor: alpha(theme.colors.secondary, '85'),
+                  color: theme.colors.text,
+                  fontFamily: theme.fonts.body,
+                }}
+              >
+                Ubah Konfirmasi
+              </button>
+            </div>
           ) : (
             <form onSubmit={handleSubmit} className="space-y-5">
-              {/* Name */}
               <div>
                 <label
                   htmlFor="rsvp-name"
-                  className="mb-1.5 block text-xs uppercase tracking-wider"
+                  className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.16em]"
                   style={{
                     color: theme.colors.textMuted,
                     fontFamily: theme.fonts.body,
                   }}
                 >
-                  Nama
+                  Nama Lengkap
                 </label>
                 <input
                   id="rsvp-name"
@@ -245,65 +235,58 @@ export function RsvpSection({
                   onChange={(e) => setName(e.target.value)}
                   placeholder="Nama lengkap Anda"
                   required
-                  className="w-full rounded-lg border bg-transparent px-4 py-3 text-sm outline-none transition-colors focus:ring-2"
+                  className="min-h-11 w-full rounded-xl border bg-transparent px-4 py-2.5 text-base outline-none transition-colors focus-visible:ring-2 sm:text-sm"
                   style={{
-                    borderColor: theme.colors.secondary + '40',
+                    borderColor: alpha(theme.colors.secondary, '55'),
                     color: theme.colors.text,
                     fontFamily: theme.fonts.body,
                   }}
                 />
               </div>
 
-              {/* Attendance */}
-              <div>
-                <label
-                  className="mb-2 block text-xs uppercase tracking-wider"
+              <fieldset>
+                <legend
+                  className="mb-2 text-[11px] font-semibold uppercase tracking-[0.16em]"
                   style={{
                     color: theme.colors.textMuted,
                     fontFamily: theme.fonts.body,
                   }}
                 >
                   Konfirmasi Kehadiran
-                </label>
+                </legend>
                 <div className="grid grid-cols-3 gap-2">
-                  {statusOptions.map((option) => (
-                    <button
-                      key={option.value}
-                      type="button"
-                      onClick={() => setStatus(option.value)}
-                      className="rounded-lg border px-3 py-3 text-sm transition-all"
-                      style={{
-                        borderColor:
-                          status === option.value
+                  {STATUS_OPTIONS.map((option) => {
+                    const selected = status === option.value;
+                    return (
+                      <button
+                        key={option.value}
+                        type="button"
+                        aria-pressed={selected}
+                        onClick={() => setStatus(option.value)}
+                        className="min-h-11 rounded-xl border px-2 py-2.5 text-xs font-semibold transition-colors"
+                        style={{
+                          borderColor: selected
                             ? theme.colors.primary
-                            : theme.colors.secondary + '40',
-                        backgroundColor:
-                          status === option.value
-                            ? theme.colors.primary + '15'
+                            : alpha(theme.colors.secondary, '55'),
+                          backgroundColor: selected
+                            ? theme.colors.primary
                             : 'transparent',
-                        color:
-                          status === option.value
-                            ? theme.colors.primary
-                            : theme.colors.text,
-                        fontFamily: theme.fonts.body,
-                      }}
-                    >
-                      {option.label}
-                    </button>
-                  ))}
+                          color: selected ? btnInk : theme.colors.text,
+                          fontFamily: theme.fonts.body,
+                        }}
+                      >
+                        {option.label}
+                      </button>
+                    );
+                  })}
                 </div>
-              </div>
+              </fieldset>
 
-              {/* Guest Count */}
               {status === 'ATTENDING' && (
-                <motion.div
-                  initial={{ opacity: 0, height: 0 }}
-                  animate={{ opacity: 1, height: 'auto' }}
-                  transition={{ duration: 0.3 }}
-                >
+                <div>
                   <label
                     htmlFor="rsvp-guest-count"
-                    className="mb-1.5 block text-xs uppercase tracking-wider"
+                    className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.16em]"
                     style={{
                       color: theme.colors.textMuted,
                       fontFamily: theme.fonts.body,
@@ -316,27 +299,27 @@ export function RsvpSection({
                     name="rsvp-guest-count"
                     value={guestCount}
                     onChange={(e) => setGuestCount(Number(e.target.value))}
-                    className="w-full rounded-lg border bg-transparent px-4 py-3 text-sm outline-none"
+                    className="min-h-11 w-full rounded-xl border px-4 py-2.5 text-base outline-none sm:text-sm"
                     style={{
-                      borderColor: theme.colors.secondary + '40',
+                      borderColor: alpha(theme.colors.secondary, '55'),
+                      backgroundColor: theme.colors.background,
                       color: theme.colors.text,
                       fontFamily: theme.fonts.body,
                     }}
                   >
                     {[1, 2, 3, 4, 5].map((n) => (
                       <option key={n} value={n}>
-                        {n} {n === 1 ? 'orang' : 'orang'}
+                        {n} orang
                       </option>
                     ))}
                   </select>
-                </motion.div>
+                </div>
               )}
 
-              {/* Dietary Notes */}
               <div>
                 <label
                   htmlFor="rsvp-notes"
-                  className="mb-1.5 block text-xs uppercase tracking-wider"
+                  className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.16em]"
                   style={{
                     color: theme.colors.textMuted,
                     fontFamily: theme.fonts.body,
@@ -351,9 +334,9 @@ export function RsvpSection({
                   onChange={(e) => setDietaryNotes(e.target.value)}
                   placeholder="Alergi makanan, preferensi khusus, dll."
                   rows={3}
-                  className="w-full resize-none rounded-lg border bg-transparent px-4 py-3 text-sm outline-none"
+                  className="w-full rounded-xl border bg-transparent px-4 py-3 text-base outline-none sm:text-sm"
                   style={{
-                    borderColor: theme.colors.secondary + '40',
+                    borderColor: alpha(theme.colors.secondary, '55'),
                     color: theme.colors.text,
                     fontFamily: theme.fonts.body,
                   }}
@@ -362,7 +345,8 @@ export function RsvpSection({
 
               {error && (
                 <p
-                  className="text-center text-sm text-red-500"
+                  role="alert"
+                  className="rounded-xl border border-destructive/30 bg-destructive/10 px-3 py-2 text-center text-xs font-medium text-destructive"
                   style={{ fontFamily: theme.fonts.body }}
                 >
                   {error}
@@ -372,14 +356,21 @@ export function RsvpSection({
               <button
                 type="submit"
                 disabled={isSubmitting || !name.trim() || !status}
-                className="flex w-full items-center justify-center gap-2 rounded-full py-3 text-sm font-medium uppercase tracking-wider text-white transition-all disabled:opacity-50"
-                style={{ backgroundColor: theme.colors.primary }}
+                className="flex min-h-11 w-full items-center justify-center gap-2 rounded-full py-3 text-xs font-semibold uppercase tracking-[0.16em] transition-opacity hover:opacity-90 disabled:opacity-50"
+                style={{
+                  backgroundColor: theme.colors.primary,
+                  color: btnInk,
+                  fontFamily: theme.fonts.body,
+                }}
               >
                 {isSubmitting ? (
-                  <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
+                  <span
+                    className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent"
+                    aria-hidden="true"
+                  />
                 ) : (
                   <>
-                    <Send size={16} />
+                    <Send size={14} aria-hidden="true" />
                     Kirim RSVP
                   </>
                 )}

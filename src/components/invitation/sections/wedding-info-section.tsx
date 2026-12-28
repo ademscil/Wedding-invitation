@@ -6,22 +6,28 @@ import type { Invitation } from '@prisma/client';
 import type { TemplateTheme } from '@/templates/types';
 import { parseSettings, isSectionVisible } from '@/lib/invitation-data';
 import { trackEvent } from '@/lib/public-api';
-// Shared with the prewedding video section so both refuse the same lookalike
-// hosts; there used to be a second copy of this parser here.
 import { toYouTubeEmbed } from '@/lib/video';
+import { useReducedMotion } from '../motion';
+import { alpha, contrastInk } from './editorial-helpers';
 
 interface WeddingInfoSectionProps {
   invitation: Invitation;
   theme: TemplateTheme;
 }
 
-export function WeddingInfoSection({ invitation, theme }: WeddingInfoSectionProps) {
+export function WeddingInfoSection({
+  invitation,
+  theme,
+}: WeddingInfoSectionProps) {
+  const reduced = useReducedMotion();
   const settings = parseSettings(invitation.settings);
+  const btnInk = contrastInk(theme.colors.primary);
 
   const showDressCode =
     isSectionVisible(settings, 'showDressCode') && Boolean(invitation.dressCode);
   const showStreaming =
-    isSectionVisible(settings, 'showStreaming') && Boolean(invitation.streamingUrl);
+    isSectionVisible(settings, 'showStreaming') &&
+    Boolean(invitation.streamingUrl);
 
   const streamEmbed = invitation.streamingUrl
     ? toYouTubeEmbed(invitation.streamingUrl)
@@ -30,70 +36,101 @@ export function WeddingInfoSection({ invitation, theme }: WeddingInfoSectionProp
   if (!showDressCode && !showStreaming) return null;
 
   return (
-    <section className="px-6 py-16" style={{ backgroundColor: theme.colors.background }}>
-      <div className="mx-auto max-w-2xl space-y-10">
+    <section
+      className="px-6 py-16"
+      style={{ backgroundColor: theme.colors.background }}
+    >
+      <div className="mx-auto max-w-md space-y-6">
         {showDressCode && (
-          <motion.div
-            className="text-center"
-            initial={{ opacity: 0, y: 20 }}
+          <motion.article
+            className="rounded-[24px] border p-6 text-center"
+            style={{
+              borderColor: alpha(theme.colors.secondary, '45'),
+              backgroundColor: alpha(theme.colors.secondary, '0c'),
+            }}
+            initial={reduced ? undefined : { opacity: 0, y: 18 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
-            transition={{ duration: 0.6 }}
+            transition={{ duration: 0.55 }}
           >
             <div
-              className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full"
-              style={{ backgroundColor: theme.colors.primary + '15' }}
+              className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full"
+              style={{ backgroundColor: alpha(theme.colors.primary, '18') }}
             >
-              <Shirt size={22} style={{ color: theme.colors.primary }} />
+              <Shirt
+                size={20}
+                aria-hidden="true"
+                style={{ color: theme.colors.primary }}
+              />
             </div>
             <h2
-              className="mb-2 text-2xl sm:text-3xl"
-              style={{ color: theme.colors.text, fontFamily: theme.fonts.heading }}
+              className="text-2xl font-medium"
+              style={{
+                color: theme.colors.text,
+                fontFamily: theme.fonts.heading,
+              }}
             >
               Dress Code
             </h2>
             <p
-              className="text-sm leading-relaxed"
-              style={{ color: theme.colors.textMuted, fontFamily: theme.fonts.body }}
+              className="mt-2 text-sm leading-relaxed"
+              style={{
+                color: theme.colors.textMuted,
+                fontFamily: theme.fonts.body,
+              }}
             >
               {invitation.dressCode}
             </p>
-          </motion.div>
+          </motion.article>
         )}
 
         {showStreaming && (
-          <motion.div
-            className="text-center"
-            initial={{ opacity: 0, y: 20 }}
+          <motion.article
+            className="rounded-[24px] border p-6 text-center"
+            style={{
+              borderColor: alpha(theme.colors.secondary, '45'),
+              backgroundColor: alpha(theme.colors.secondary, '0c'),
+            }}
+            initial={reduced ? undefined : { opacity: 0, y: 18 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
-            transition={{ duration: 0.6, delay: 0.1 }}
+            transition={{ duration: 0.55, delay: 0.08 }}
           >
             <div
-              className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full"
-              style={{ backgroundColor: theme.colors.primary + '15' }}
+              className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full"
+              style={{ backgroundColor: alpha(theme.colors.primary, '18') }}
             >
-              <Video size={22} style={{ color: theme.colors.primary }} />
+              <Video
+                size={20}
+                aria-hidden="true"
+                style={{ color: theme.colors.primary }}
+              />
             </div>
             <h2
-              className="mb-2 text-2xl sm:text-3xl"
-              style={{ color: theme.colors.text, fontFamily: theme.fonts.heading }}
+              className="text-2xl font-medium"
+              style={{
+                color: theme.colors.text,
+                fontFamily: theme.fonts.heading,
+              }}
             >
               Live Streaming
             </h2>
             <p
-              className="mb-6 text-sm leading-relaxed"
-              style={{ color: theme.colors.textMuted, fontFamily: theme.fonts.body }}
+              className="mb-5 mt-2 text-sm leading-relaxed"
+              style={{
+                color: theme.colors.textMuted,
+                fontFamily: theme.fonts.body,
+              }}
             >
               Bagi yang berhalangan hadir, acara dapat disaksikan secara daring.
             </p>
 
             {streamEmbed ? (
               <div
-                className="mx-auto overflow-hidden rounded-2xl border"
-                style={{ borderColor: theme.colors.secondary + '40' }}
+                className="overflow-hidden rounded-2xl border"
+                style={{ borderColor: alpha(theme.colors.secondary, '45') }}
               >
-                <div className="relative w-full" style={{ paddingBottom: '56.25%' }}>
+                <div className="relative aspect-video w-full">
                   <iframe
                     src={streamEmbed}
                     title="Live streaming pernikahan"
@@ -105,20 +142,24 @@ export function WeddingInfoSection({ invitation, theme }: WeddingInfoSectionProp
                 </div>
               </div>
             ) : (
-              // A non-YouTube link is offered as a plain link rather than framed.
               <a
                 href={invitation.streamingUrl ?? '#'}
                 target="_blank"
                 rel="noopener noreferrer"
-                onClick={() => trackEvent(invitation.slug, 'SHARE', { method: 'streaming' })}
-                className="inline-flex items-center gap-2 rounded-full px-6 py-3 text-xs font-medium uppercase tracking-wider text-white transition-opacity hover:opacity-90"
-                style={{ backgroundColor: theme.colors.primary }}
+                onClick={() =>
+                  trackEvent(invitation.slug, 'SHARE', { method: 'streaming' })
+                }
+                className="inline-flex min-h-11 items-center gap-2 rounded-full px-6 py-2.5 text-xs font-semibold uppercase tracking-[0.14em] transition-opacity hover:opacity-90"
+                style={{
+                  backgroundColor: theme.colors.primary,
+                  color: btnInk,
+                }}
               >
-                <PlayCircle size={16} />
+                <PlayCircle size={16} aria-hidden="true" />
                 Tonton Live Streaming
               </a>
             )}
-          </motion.div>
+          </motion.article>
         )}
       </div>
     </section>

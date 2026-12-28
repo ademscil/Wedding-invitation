@@ -4,6 +4,7 @@ import { motion } from 'framer-motion';
 import type { Invitation } from '@prisma/client';
 import type { TemplateTheme } from '@/templates/types';
 import { useReducedMotion } from '../motion';
+import { alpha } from './editorial-helpers';
 
 interface CoupleSectionProps {
   invitation: Invitation;
@@ -31,87 +32,85 @@ function PersonCard({
   from?: 'left' | 'right';
 }) {
   const reduced = useReducedMotion();
+  const initialLetter = name.trim().charAt(0).toUpperCase() || '?';
 
   return (
     <motion.div
       className="flex flex-col items-center text-center"
       initial={
-        reduced ? undefined : { opacity: 0, x: from === 'left' ? -48 : 48 }
+        reduced ? undefined : { opacity: 0, x: from === 'left' ? -32 : 32 }
       }
       whileInView={{ opacity: 1, x: 0 }}
-      viewport={{ once: true, margin: '-50px' }}
-      transition={{ duration: 0.8, delay, ease: [0.22, 1, 0.36, 1] }}
+      viewport={{ once: true, margin: '-40px' }}
+      transition={{ duration: 0.75, delay, ease: [0.22, 1, 0.36, 1] }}
     >
       {(!studio || photo) && (
         <motion.div
-          className="mb-4 h-40 w-40 overflow-hidden rounded-full border-4 sm:h-48 sm:w-48"
-          style={{ borderColor: theme.colors.secondary }}
-          initial={reduced ? undefined : { scale: 0.85 }}
+          className="relative mb-5 rounded-t-[999px] rounded-b-[28px] border p-2"
+          style={{
+            borderColor: alpha(theme.colors.secondary, '70'),
+            backgroundColor: alpha(theme.colors.secondary, '0e'),
+          }}
+          initial={reduced ? undefined : { scale: 0.9 }}
           whileInView={{ scale: 1 }}
           viewport={{ once: true }}
           transition={{
-            duration: 0.9,
-            delay: delay + 0.1,
+            duration: 0.85,
+            delay: delay + 0.08,
             ease: [0.22, 1, 0.36, 1],
           }}
         >
-          {photo ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={photo}
-              alt={name}
-              className={
-                reduced
-                  ? 'h-full w-full object-cover'
-                  : 'wi-ken-burns h-full w-full object-cover'
-              }
-            />
-          ) : (
-            <div
-              className="flex h-full w-full items-center justify-center text-4xl"
-              style={{
-                backgroundColor: theme.colors.secondary + '20',
-                color: theme.colors.secondary,
-              }}
-            >
-              {label === 'Mempelai Wanita' ? (
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  width="48"
-                  height="48"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
+          <div
+            className="h-48 w-36 overflow-hidden rounded-t-[999px] rounded-b-[22px] sm:h-52 sm:w-40"
+            style={{ backgroundColor: alpha(theme.colors.secondary, '1f') }}
+          >
+            {photo ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={photo}
+                alt={name}
+                className={
+                  reduced
+                    ? 'h-full w-full object-cover'
+                    : 'wi-ken-burns h-full w-full object-cover'
+                }
+              />
+            ) : (
+              <div
+                aria-hidden="true"
+                className="flex h-full w-full flex-col items-center justify-center gap-1"
+                style={{ color: theme.colors.primary }}
+              >
+                <span
+                  className="text-5xl font-medium opacity-85"
+                  style={{ fontFamily: theme.fonts.heading }}
                 >
-                  <circle cx="12" cy="8" r="5" />
-                  <path d="M20 21a8 8 0 0 0-16 0" />
-                </svg>
-              ) : (
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  width="48"
-                  height="48"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
+                  {initialLetter}
+                </span>
+                <span
+                  className="text-[10px] uppercase tracking-[0.22em] opacity-65"
+                  style={{ fontFamily: theme.fonts.body }}
                 >
-                  <circle cx="12" cy="8" r="5" />
-                  <path d="M20 21a8 8 0 0 0-16 0" />
-                </svg>
-              )}
-            </div>
-          )}
+                  {label === 'Mempelai Wanita' ? 'Bride' : 'Groom'}
+                </span>
+              </div>
+            )}
+          </div>
         </motion.div>
       )}
 
+      <p
+        className="mb-1.5 text-[10px] font-semibold uppercase tracking-[0.24em]"
+        style={{
+          color: theme.colors.secondary,
+          fontFamily: theme.fonts.body,
+        }}
+      >
+        {label}
+      </p>
+
       <h3
-        className="mb-2 text-2xl sm:text-3xl"
+        className="text-2xl font-medium leading-tight tracking-[-0.02em] sm:text-3xl"
         style={{
           color: theme.colors.text,
           fontFamily: theme.fonts.heading,
@@ -120,19 +119,9 @@ function PersonCard({
         {name}
       </h3>
 
-      <p
-        className="text-xs uppercase tracking-widest"
-        style={{
-          color: theme.colors.textMuted,
-          fontFamily: theme.fonts.body,
-        }}
-      >
-        {label}
-      </p>
-
       {parents && (
         <p
-          className="mt-2 text-sm"
+          className="mt-2 max-w-xs text-xs leading-relaxed sm:text-sm"
           style={{
             color: theme.colors.textMuted,
             fontFamily: theme.fonts.body,
@@ -156,19 +145,25 @@ export function CoupleSection({
       style={{ backgroundColor: theme.colors.background }}
     >
       <motion.div
-        className="mx-auto max-w-3xl"
+        className="mx-auto max-w-xl"
         initial={{ opacity: 0 }}
         whileInView={{ opacity: 1 }}
         viewport={{ once: true }}
         transition={{ duration: 0.6 }}
       >
-        <div
-          className={
-            studio
-              ? 'grid grid-cols-1 gap-12'
-              : 'grid grid-cols-1 gap-12 md:grid-cols-2'
-          }
-        >
+        <div className="mb-10 text-center">
+          <p
+            className="text-[11px] font-semibold uppercase tracking-[0.24em]"
+            style={{
+              color: theme.colors.secondary,
+              fontFamily: theme.fonts.body,
+            }}
+          >
+            Mempelai Berbahagia
+          </p>
+        </div>
+
+        <div className={studio ? 'grid grid-cols-1 gap-10' : 'grid grid-cols-1 gap-8'}>
           <PersonCard
             studio={studio}
             name={invitation.groomName}
@@ -184,6 +179,29 @@ export function CoupleSection({
             from="left"
           />
 
+          <div
+            aria-hidden="true"
+            className="flex items-center justify-center gap-4"
+          >
+            <span
+              className="h-px w-12"
+              style={{ backgroundColor: alpha(theme.colors.secondary, '65') }}
+            />
+            <span
+              className="text-4xl leading-none"
+              style={{
+                color: theme.colors.secondary,
+                fontFamily: theme.fonts.script,
+              }}
+            >
+              &amp;
+            </span>
+            <span
+              className="h-px w-12"
+              style={{ backgroundColor: alpha(theme.colors.secondary, '65') }}
+            />
+          </div>
+
           <PersonCard
             studio={studio}
             name={invitation.brideName}
@@ -195,7 +213,7 @@ export function CoupleSection({
             photo={invitation.bridePhoto}
             label="Mempelai Wanita"
             theme={theme}
-            delay={0.2}
+            delay={0.15}
             from="right"
           />
         </div>

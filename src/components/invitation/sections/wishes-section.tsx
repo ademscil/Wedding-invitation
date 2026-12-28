@@ -7,9 +7,10 @@ import { formatDistanceToNow } from 'date-fns';
 import { id } from 'date-fns/locale';
 import type { Invitation, Wish } from '@prisma/client';
 import type { TemplateTheme } from '@/templates/types';
-import { SectionHeading } from '../motion';
 import { parseSettings, isSectionVisible } from '@/lib/invitation-data';
 import { trpcQuery, trpcMutate, PublicApiError } from '@/lib/public-api';
+import { SectionHeading, useReducedMotion } from '../motion';
+import { alpha, contrastInk } from './editorial-helpers';
 
 interface WishesSectionProps {
   invitation: Invitation & { wishes: Wish[] };
@@ -22,8 +23,12 @@ export function WishesSection({
   theme,
   guestName,
 }: WishesSectionProps) {
-  // Owners can hide this section from the invitation settings.
-  const visible = isSectionVisible(parseSettings(invitation.settings), 'showGuestbook');
+  const reduced = useReducedMotion();
+  const visible = isSectionVisible(
+    parseSettings(invitation.settings),
+    'showGuestbook'
+  );
+  const btnInk = contrastInk(theme.colors.primary);
 
   const [wishes, setWishes] = useState<Wish[]>(invitation.wishes || []);
   const [name, setName] = useState(guestName || '');
@@ -40,7 +45,7 @@ export function WishesSection({
       });
       if (data?.wishes) setWishes(data.wishes);
     } catch {
-      // A failed refresh leaves the existing list on screen; nothing to report.
+      // Leave existing wishes visible if refresh fails.
     }
   }, [invitation.slug]);
 
@@ -76,39 +81,60 @@ export function WishesSection({
   if (!visible) return null;
 
   return (
-    <section className="px-6 py-20" style={{ backgroundColor: theme.colors.background }}>
-      <div className="mx-auto max-w-lg">
+    <section
+      className="px-6 py-20"
+      style={{ backgroundColor: theme.colors.background }}
+    >
+      <div className="mx-auto max-w-md">
         <SectionHeading
           title="Ucapan & Doa"
-          subtitle="Kirimkan doa restu untuk kami"
+          subtitle="Kirimkan doa restu untuk kedua mempelai"
           theme={theme}
-          icon={<MessageCircle size={24} style={{ color: theme.colors.primary }} />}
+          icon={
+            <MessageCircle
+              size={22}
+              aria-hidden="true"
+              style={{ color: theme.colors.primary }}
+            />
+          }
         />
 
-        {/* Form */}
         <motion.form
           onSubmit={handleSubmit}
-          className="mb-8 space-y-4"
-          initial={{ opacity: 0, y: 20 }}
+          className="mb-7 space-y-4 rounded-[24px] border p-5 sm:p-6"
+          style={{
+            borderColor: alpha(theme.colors.secondary, '45'),
+            backgroundColor: alpha(theme.colors.secondary, '0c'),
+          }}
+          initial={reduced ? undefined : { opacity: 0, y: 18 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
-          transition={{ duration: 0.6, delay: 0.1 }}
+          transition={{ duration: 0.55 }}
         >
           <div>
+            <label
+              htmlFor="wish-name"
+              className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.16em]"
+              style={{
+                color: theme.colors.textMuted,
+                fontFamily: theme.fonts.body,
+              }}
+            >
+              Nama Anda
+            </label>
             <input
               id="wish-name"
               name="wish-name"
               type="text"
               autoComplete="name"
-              aria-label="Nama Anda"
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Nama Anda"
               required
               maxLength={100}
-              className="w-full rounded-lg border bg-transparent px-4 py-3 text-sm outline-none"
+              className="min-h-11 w-full rounded-xl border bg-transparent px-4 py-2.5 text-base outline-none sm:text-sm"
               style={{
-                borderColor: theme.colors.secondary + '40',
+                borderColor: alpha(theme.colors.secondary, '55'),
                 color: theme.colors.text,
                 fontFamily: theme.fonts.body,
               }}
@@ -116,19 +142,28 @@ export function WishesSection({
           </div>
 
           <div>
+            <label
+              htmlFor="wish-message"
+              className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.16em]"
+              style={{
+                color: theme.colors.textMuted,
+                fontFamily: theme.fonts.body,
+              }}
+            >
+              Ucapan &amp; Doa
+            </label>
             <textarea
               id="wish-message"
               name="wish-message"
-              aria-label="Ucapan dan doa"
               value={message}
               onChange={(e) => setMessage(e.target.value)}
-              placeholder="Tulis ucapan dan doa Anda..."
+              placeholder="Tulis ucapan dan doa restu Anda..."
               required
               maxLength={500}
               rows={4}
-              className="w-full resize-none rounded-lg border bg-transparent px-4 py-3 text-sm outline-none"
+              className="w-full rounded-xl border bg-transparent px-4 py-3 text-base outline-none sm:text-sm"
               style={{
-                borderColor: theme.colors.secondary + '40',
+                borderColor: alpha(theme.colors.secondary, '55'),
                 color: theme.colors.text,
                 fontFamily: theme.fonts.body,
               }}
@@ -136,25 +171,25 @@ export function WishesSection({
           </div>
 
           {submittedSuccess && (
-            <motion.div
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="flex items-center justify-center gap-2 rounded-xl border p-3.5 text-center text-xs font-semibold sm:text-sm"
+            <div
+              role="status"
+              className="flex items-center justify-center gap-2 rounded-xl border p-3 text-center text-xs font-semibold"
               style={{
-                borderColor: theme.colors.primary + '30',
-                backgroundColor: theme.colors.primary + '12',
+                borderColor: alpha(theme.colors.primary, '40'),
+                backgroundColor: alpha(theme.colors.primary, '14'),
                 color: theme.colors.primary,
                 fontFamily: theme.fonts.body,
               }}
             >
-              <Heart className="h-4 w-4 fill-current text-rose-500 shrink-0" />
-              <span>Doa dan restu Anda telah terkirim. Terima kasih banyak!</span>
-            </motion.div>
+              <Heart className="h-4 w-4 shrink-0 fill-current" aria-hidden="true" />
+              <span>Doa dan restu Anda telah terkirim. Terima kasih!</span>
+            </div>
           )}
 
           {error && (
             <p
-              className="text-center text-sm text-red-500"
+              role="alert"
+              className="rounded-xl border border-destructive/30 bg-destructive/10 px-3 py-2 text-center text-xs font-medium text-destructive"
               style={{ fontFamily: theme.fonts.body }}
             >
               {error}
@@ -164,44 +199,65 @@ export function WishesSection({
           <button
             type="submit"
             disabled={isSubmitting || !name.trim() || !message.trim()}
-            className="flex w-full items-center justify-center gap-2 rounded-full py-3 text-sm font-medium uppercase tracking-wider text-white transition-all disabled:opacity-50"
-            style={{ backgroundColor: theme.colors.primary }}
+            className="flex min-h-11 w-full items-center justify-center gap-2 rounded-full py-3 text-xs font-semibold uppercase tracking-[0.16em] transition-opacity hover:opacity-90 disabled:opacity-50"
+            style={{
+              backgroundColor: theme.colors.primary,
+              color: btnInk,
+              fontFamily: theme.fonts.body,
+            }}
           >
             {isSubmitting ? (
-              <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
+              <span
+                className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent"
+                aria-hidden="true"
+              />
             ) : (
               <>
-                <Send size={16} />
+                <Send size={14} aria-hidden="true" />
                 Kirim Ucapan
               </>
             )}
           </button>
         </motion.form>
 
-        {/* Wishes List */}
-        <div className="max-h-96 space-y-3 overflow-y-auto pr-1">
-          {wishes.map((wish, index) => (
-            <motion.div
+        <div
+          className="wi-scrollbar min-h-0 max-h-96 space-y-3 overflow-y-auto pr-1"
+          tabIndex={wishes.length > 3 ? 0 : undefined}
+          aria-label="Daftar ucapan tamu"
+        >
+          {wishes.map((wish) => (
+            <article
               key={wish.id}
-              className="rounded-xl border p-4"
-              style={{ borderColor: theme.colors.secondary + '30' }}
-              initial={{ opacity: 0, y: 10 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.3, delay: index * 0.05 }}
+              className="rounded-2xl border p-4"
+              style={{
+                borderColor: alpha(theme.colors.secondary, '38'),
+                backgroundColor: alpha(theme.colors.secondary, '0a'),
+              }}
             >
-              <div className="mb-1 flex items-center justify-between">
-                <p
-                  className="text-sm font-semibold"
-                  style={{
-                    color: theme.colors.text,
-                    fontFamily: theme.fonts.body,
-                  }}
-                >
-                  {wish.guestName}
-                </p>
+              <div className="mb-1.5 flex items-center justify-between gap-2">
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <span
+                    aria-hidden="true"
+                    className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold"
+                    style={{
+                      backgroundColor: alpha(theme.colors.primary, '1a'),
+                      color: theme.colors.primary,
+                    }}
+                  >
+                    {wish.guestName.trim().charAt(0).toUpperCase() || '?'}
+                  </span>
+                  <p
+                    className="truncate text-sm font-semibold"
+                    style={{
+                      color: theme.colors.text,
+                      fontFamily: theme.fonts.body,
+                    }}
+                  >
+                    {wish.guestName}
+                  </p>
+                </div>
                 <span
-                  className="text-xs"
+                  className="shrink-0 text-[11px]"
                   style={{
                     color: theme.colors.textMuted,
                     fontFamily: theme.fonts.body,
@@ -214,7 +270,7 @@ export function WishesSection({
                 </span>
               </div>
               <p
-                className="text-sm leading-relaxed"
+                className="pl-9 text-sm leading-relaxed"
                 style={{
                   color: theme.colors.textMuted,
                   fontFamily: theme.fonts.body,
@@ -222,13 +278,14 @@ export function WishesSection({
               >
                 {wish.message}
               </p>
-            </motion.div>
+            </article>
           ))}
 
           {wishes.length === 0 && (
             <p
-              className="py-8 text-center text-sm"
+              className="rounded-2xl border border-dashed py-8 text-center text-sm"
               style={{
+                borderColor: alpha(theme.colors.secondary, '45'),
                 color: theme.colors.textMuted,
                 fontFamily: theme.fonts.body,
               }}

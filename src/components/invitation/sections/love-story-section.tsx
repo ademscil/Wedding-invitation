@@ -5,25 +5,24 @@ import { motion, useScroll, useSpring, useTransform } from 'framer-motion';
 import type { Invitation } from '@prisma/client';
 import type { TemplateTheme } from '@/templates/types';
 import type { LoveStoryEntry } from '@/types';
+import {
+  parseSettings,
+  isSectionVisible,
+  parseLoveStory,
+} from '@/lib/invitation-data';
 import { SectionHeading, useReducedMotion } from '../motion';
-import { parseSettings, isSectionVisible } from '@/lib/invitation-data';
-import { parseLoveStory } from '@/lib/invitation-data';
+import { alpha } from './editorial-helpers';
 
 interface LoveStorySectionProps {
   invitation: Invitation;
   theme: TemplateTheme;
 }
 
-/**
- * Decides whether the section renders at all.
- *
- * The timeline below owns a `useScroll` target ref, and that hook may only run
- * in a component guaranteed to mount — hooks cannot sit behind an early
- * return. Keeping the gate separate is what lets the ref always attach.
- */
 export function LoveStorySection({ invitation, theme }: LoveStorySectionProps) {
-  // Owners can hide this section from the invitation settings.
-  const visible = isSectionVisible(parseSettings(invitation.settings), 'showLoveStory');
+  const visible = isSectionVisible(
+    parseSettings(invitation.settings),
+    'showLoveStory'
+  );
   const entries = parseLoveStory(invitation.loveStory);
 
   if (!visible || entries.length === 0) return null;
@@ -51,63 +50,62 @@ function LoveStoryTimeline({
   );
 
   return (
-    <section className="px-6 py-20" style={{ backgroundColor: theme.colors.background }}>
-      <div className="mx-auto max-w-3xl">
+    <section
+      className="px-6 py-20"
+      style={{ backgroundColor: theme.colors.background }}
+    >
+      <div className="mx-auto max-w-xl">
         <SectionHeading
-          title="Love Story"
+          title="Kisah Cinta"
           subtitle="Perjalanan cinta kami"
           theme={theme}
         />
 
         <div className="relative" ref={timelineRef}>
-          {/* The rule fills in as the section scrolls, so the story reads as
-              a path being travelled rather than a list already laid out. */}
-          {/*
-            * One rail down the left, at every width.
-            *
-            * There used to be a second, centred rail behind `md:` for wide
-            * screens. The invitation is now always read in a phone-width
-            * column, but `md:` asks the browser window — so on a laptop the
-            * alternating two-column story was being squeezed into 460px, two
-            * rails deep, with each entry about 190px wide.
-            */}
           <div
-            className="absolute left-6 top-0 h-full w-px"
-            style={{ backgroundColor: theme.colors.secondary + '20' }}
+            aria-hidden="true"
+            className="absolute left-5 top-0 h-full w-px"
+            style={{ backgroundColor: alpha(theme.colors.secondary, '2e') }}
           />
           <motion.div
-            className="absolute left-6 top-0 w-px origin-top"
+            aria-hidden="true"
+            className="absolute left-5 top-0 h-full w-px origin-top"
             style={{
               backgroundColor: theme.colors.secondary,
-              height: '100%',
               scaleY: reduced ? 1 : timelineProgress,
             }}
           />
 
-          {entries.map((entry, index) => {
-            const isEven = index % 2 === 0;
-
-            return (
-              <motion.div
+          <div className="space-y-6">
+            {entries.map((entry) => (
+              <motion.article
                 key={entry.id}
-                className="relative mb-12 last:mb-0"
-                initial={{ opacity: 0, x: isEven ? -30 : 30 }}
-                whileInView={{ opacity: 1, x: 0 }}
-                viewport={{ once: true, margin: '-50px' }}
-                transition={{ duration: 0.6, delay: 0.1 }}
+                className="relative pl-12"
+                initial={reduced ? undefined : { opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, margin: '-40px' }}
+                transition={{ duration: 0.6 }}
               >
-                {/* Timeline dot */}
                 <div
-                  className="absolute left-6 top-2 z-10 h-3 w-3 -translate-x-1/2 rounded-full"
-                  style={{ backgroundColor: theme.colors.primary }}
+                  aria-hidden="true"
+                  className="absolute left-5 top-5 z-10 h-3 w-3 -translate-x-1/2 rotate-45 border-2"
+                  style={{
+                    backgroundColor: theme.colors.primary,
+                    borderColor: theme.colors.background,
+                  }}
                 />
 
-                {/* Content */}
-                <div className="ml-12">
+                <div
+                  className="rounded-[20px] border p-5"
+                  style={{
+                    borderColor: alpha(theme.colors.secondary, '45'),
+                    backgroundColor: alpha(theme.colors.secondary, '0c'),
+                  }}
+                >
                   <span
-                    className="mb-1 inline-block rounded-full px-3 py-1 text-xs font-medium"
+                    className="inline-block rounded-full px-3 py-1 text-[11px] font-semibold tracking-wider tabular-nums"
                     style={{
-                      backgroundColor: theme.colors.primary + '15',
+                      backgroundColor: alpha(theme.colors.primary, '1a'),
                       color: theme.colors.primary,
                       fontFamily: theme.fonts.body,
                     }}
@@ -116,7 +114,7 @@ function LoveStoryTimeline({
                   </span>
 
                   <h3
-                    className="mb-2 mt-2 text-xl"
+                    className="mt-2.5 text-xl font-medium tracking-[-0.015em]"
                     style={{
                       color: theme.colors.text,
                       fontFamily: theme.fonts.heading,
@@ -126,7 +124,7 @@ function LoveStoryTimeline({
                   </h3>
 
                   <p
-                    className="text-sm leading-relaxed"
+                    className="mt-1.5 text-sm leading-relaxed"
                     style={{
                       color: theme.colors.textMuted,
                       fontFamily: theme.fonts.body,
@@ -136,20 +134,23 @@ function LoveStoryTimeline({
                   </p>
 
                   {entry.image && (
-                    <div className="mt-4 overflow-hidden rounded-lg">
+                    <div
+                      className="mt-4 overflow-hidden rounded-xl border"
+                      style={{ borderColor: alpha(theme.colors.secondary, '35') }}
+                    >
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
                         src={entry.image}
                         alt={entry.title}
-                        className="h-48 w-full object-cover"
+                        className="h-44 w-full object-cover"
                         loading="lazy"
                       />
                     </div>
                   )}
                 </div>
-              </motion.div>
-            );
-          })}
+              </motion.article>
+            ))}
+          </div>
         </div>
       </div>
     </section>
