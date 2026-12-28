@@ -1,3 +1,5 @@
+import { SUBSCRIPTION_TIERS } from '../src/lib/constants';
+import { formatCurrency } from '../src/lib/utils';
 import { test, expect, seedAccount, removeAccount, login } from './fixtures';
 
 /**
@@ -20,7 +22,7 @@ test('every dashboard page renders without console errors', async ({
   page,
   console: watcher,
 }) => {
-  // Ten routes in one test, each compiled on demand by the dev server.
+  // All workspace routes in one test, each compiled on demand by the dev server.
   test.slow();
   await login(page);
 
@@ -29,6 +31,7 @@ test('every dashboard page renders without console errors', async ({
     '/dashboard',
     '/dashboard/invitations',
     '/dashboard/invitations/new',
+    '/dashboard/studio',
     '/dashboard/profile',
     '/dashboard/upgrade',
     base,
@@ -128,11 +131,11 @@ test('a promo code created in admin is usable on the upgrade page', async ({
   await page.getByLabel('Kode promo').fill(CODE);
   await page.getByRole('button', { name: /gunakan/i }).click();
 
-  // The field prices the code against each plan and keeps the first that is
-  // accepted, so this lands on Starter: 25% of Rp 99.000 is Rp 24.750.
-  await expect(
-    page.getByText('Kode ZZSWEEP25 aktif — hemat Rp 24.750 untuk paket STARTER')
-  ).toBeVisible();
+  // Assert the persistent applied state, which remains after the toast disappears.
+  const savings = formatCurrency(SUBSCRIPTION_TIERS.STARTER.price * 0.25);
+  await expect(page.locator('p').filter({ hasText: CODE })).toHaveText(
+    `${CODE} — hemat ${savings} untuk paket STARTER`
+  );
 
   // And the applied state replaces the input, so the code cannot be re-entered.
   await expect(page.getByRole('button', { name: /hapus kode promo/i })).toBeVisible();
