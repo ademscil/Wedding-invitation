@@ -1,6 +1,7 @@
 'use client';
 
-import { Board } from '@/components/studio/artboard';
+import { Jacket } from '@/components/dashboard/invitation-card';
+import { ThemeChooser } from '@/components/dashboard/theme-chooser';
 import { preset, readDesign, type Design } from '@/lib/studio';
 import dynamic from 'next/dynamic';
 import { useState, useEffect, useMemo, useRef } from 'react';
@@ -15,8 +16,7 @@ import {
   Trash2,
   ChevronDown,
   ChevronRight,
-  Check,
-  Heart,
+  PenTool,
   ExternalLink,
 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -29,7 +29,7 @@ import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ErrorState } from '@/components/ui/error-state';
 import { ThemedUploadButton } from '@/components/ui/upload-button';
-import { cn } from '@/lib/utils';
+
 import { parseVideoUrl } from '@/lib/video';
 import { useUnsavedChanges } from '@/hooks/use-unsaved-changes';
 import { InvitationTabs } from '@/components/dashboard/invitation-tabs';
@@ -83,6 +83,7 @@ function CollapsibleSection({
       <button
         type="button"
         className="flex w-full items-center justify-between p-6 text-left"
+        aria-expanded={open}
         onClick={() => setOpen(!open)}
       >
         <h3 className="text-lg font-semibold">{title}</h3>
@@ -185,6 +186,9 @@ export default function InvitationDetailPage() {
   useEffect(() => {
     if (invitation && loaded.current !== invitation.id) {
       loaded.current = invitation.id;
+      setStudio(
+        new URLSearchParams(window.location.search).get('studio') === '1'
+      );
       setDesign(readDesign(invitation.settings));
       setBrideName(invitation.brideName || '');
       setGroomName(invitation.groomName || '');
@@ -240,6 +244,8 @@ export default function InvitationDetailPage() {
   const statusMutation = trpc.invitation.updateStatus.useMutation({
     onSuccess: () => {
       toast.success('Status undangan diperbarui');
+      utils.invitation.list.invalidate();
+      utils.user.getQuota.invalidate();
       utils.invitation.getById.invalidate({ id });
     },
     onError: () => {
@@ -424,11 +430,23 @@ export default function InvitationDetailPage() {
     );
   }
 
-  const currentDesign = design ?? preset();
-  if (studio)
+  const activeTemplate =
+    templates?.find((t) => t.id === selectedTemplateId) ?? invitation.template;
+  if (studio) {
+    const slug = activeTemplate?.slug ?? '';
+    const currentDesign =
+      design ??
+      preset(
+        ['royal-gold', 'modern-dark'].includes(slug)
+          ? 'malam'
+          : slug.startsWith('floral')
+            ? 'mawar'
+            : 'taman'
+      );
     return (
       <Editor
         initial={currentDesign}
+        convertingClassic={!design}
         invitation={{
           ...invitation,
           template:
@@ -454,17 +472,22 @@ export default function InvitationDetailPage() {
             videoUrl,
           }),
         }}
-        onClose={() => setStudio(false)}
+        onClose={() => {
+          setStudio(false);
+          if (window.location.search)
+            router.replace('/dashboard/invitations/' + id, { scroll: false });
+        }}
         onSave={async (next) => {
           await save(next);
           setDesign(next);
         }}
       />
     );
+  }
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
+    <div className="wd-stack">
       {/* Header */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+      <div className="wd-heading">
         <div>
           <h1 className="text-xl font-bold sm:text-2xl">
             {invitation.brideName && invitation.groomName
@@ -493,7 +516,7 @@ export default function InvitationDetailPage() {
           </Button>
           <Button variant="outline" size="sm" onClick={handleCopyLink}>
             <Copy className="mr-1.5 h-4 w-4" />
-            Salin Link
+            Salin tautan
           </Button>
           <Button
             variant={invitation.status === 'PUBLISHED' ? 'outline' : 'default'}
@@ -504,43 +527,57 @@ export default function InvitationDetailPage() {
             {invitation.status === 'PUBLISHED' ? (
               <>
                 <GlobeLock className="mr-1.5 h-4 w-4" />
-                Unpublish
+                Batalkan publikasi
               </>
             ) : (
               <>
                 <Globe className="mr-1.5 h-4 w-4" />
-                Publish
+                Publikasikan
               </>
             )}
           </Button>
         </div>
       </div>
 
-      <Card className="flex items-center gap-5 overflow-hidden bg-primary-50 p-4 sm:gap-8">
-        <div className="w-[25%] max-w-32 shrink-0 overflow-hidden rounded-lg shadow-md">
-          <Board
-            page={currentDesign.cover}
-            details={{ brideName, groomName, weddingDate }}
-          />
-        </div>
-        <div className="space-y-3">
-          <h2 className="font-display text-2xl text-primary-800">
-            Studio desain
-          </h2>
-          <p className="text-sm text-primary-700">
-            Atur sampul, isi, dan penutup. Tambahkan foto, WebP bergerak, dan
-            efek 3D. Menyimpan di studio juga menyimpan data formulir.
-          </p>
-          <div className="flex flex-wrap gap-2">
+      <InvitationTabs
+        invitationId={id}
+        active="detail"
+        guestCount={invitation._count.guests}
+      />
+      <div className="wd-detail">
+        <aside className="wd-panel wd-cover">
+          <div className="wd-cover-art">
+            <div className="overflow-hidden rounded-lg shadow-xl">
+              <Jacket
+                inv={{
+                  template: activeTemplate,
+                  settings: JSON.stringify({ design }),
+                  groomName,
+                  brideName,
+                  weddingDate: weddingDate ? new Date(weddingDate) : null,
+                }}
+              />
+            </div>
+          </div>
+          <div className="grid min-w-0 gap-3">
+            <h2>Studio desain</h2>
+            <p className="text-xs leading-relaxed text-muted-foreground">
+              {design
+                ? 'Edit sampul, isi, dan penutup.'
+                : 'Template klasik aktif. Menyimpan desain kanvas akan mengganti tampilan undangan.'}{' '}
+              Perubahan formulir ikut disimpan.
+            </p>
             <Button
               disabled={updateMutation.isLoading}
               onClick={() => setStudio(true)}
             >
+              <PenTool size={16} />
               Edit di kanvas
             </Button>
             {design && (
               <Button
                 variant="outline"
+                className="h-auto whitespace-normal py-2.5"
                 onClick={() => {
                   if (
                     window.confirm(
@@ -554,550 +591,493 @@ export default function InvitationDetailPage() {
               </Button>
             )}
           </div>
-          {!design && (
-            <p className="text-xs text-muted-foreground">
-              Contoh sampul. Template klasik tetap aktif sampai desain disimpan.
-            </p>
-          )}
-        </div>
-      </Card>
-      {/* Share link */}
-      <Card>
-        <CardContent className="flex items-center gap-3 p-4">
-          <code className="flex-1 truncate rounded bg-muted px-3 py-2 text-sm">
-            {typeof window !== 'undefined' ? window.location.origin : ''}/
-            {invitation.slug}
-          </code>
-          <Button
-            variant="outline"
-            size="sm"
-            aria-label="Salin tautan undangan"
-            onClick={handleCopyLink}
-          >
-            <Copy className="h-4 w-4" />
-          </Button>
-        </CardContent>
-      </Card>
-
-      <InvitationTabs
-        invitationId={id}
-        active="detail"
-        guestCount={invitation._count.guests}
-      />
-
-      {/* Detail Form */}
-      <div className="space-y-4">
-        {/* Privacy */}
-        <CollapsibleSection title="Privasi & Pencarian">
-          <label className="flex cursor-pointer items-start gap-3">
-            <input
-              type="checkbox"
-              checked={showInSearch}
-              onChange={(e) => setShowInSearch(e.target.checked)}
-              className="mt-1 h-4 w-4 shrink-0 rounded border-input"
-            />
-            <span className="text-sm">
-              <span className="font-medium">
-                Tampilkan di hasil pencarian Google
+        </aside>
+        <div className="space-y-4">
+          {/* Privacy */}
+          <CollapsibleSection title="Privasi & Pencarian">
+            <label className="flex cursor-pointer items-start gap-3">
+              <input
+                type="checkbox"
+                checked={showInSearch}
+                onChange={(e) => setShowInSearch(e.target.checked)}
+                className="mt-1 h-4 w-4 shrink-0 rounded border-input"
+              />
+              <span className="text-sm">
+                <span className="font-medium">
+                  Tampilkan di hasil pencarian Google
+                </span>
+                <span className="mt-1 block text-muted-foreground">
+                  Undangan Anda memuat alamat, tanggal, dan nomor rekening.
+                  Matikan jika Anda hanya ingin undangan dibuka lewat tautan
+                  yang Anda bagikan sendiri. Tautan personal per tamu tidak
+                  pernah diindeks.
+                </span>
               </span>
-              <span className="mt-1 block text-muted-foreground">
-                Undangan Anda memuat alamat, tanggal, dan nomor rekening.
-                Matikan jika Anda hanya ingin undangan dibuka lewat tautan yang
-                Anda bagikan sendiri. Tautan personal per tamu tidak pernah
-                diindeks.
-              </span>
-            </span>
-          </label>
-        </CollapsibleSection>
+            </label>
+          </CollapsibleSection>
 
-        {/* Couple Info */}
-        <CollapsibleSection title="Data Mempelai" defaultOpen>
-          <div className="space-y-4">
-            {/* Groom before bride, the order an Indonesian invitation uses. */}
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Input
-                label="Nama Mempelai Pria"
-                value={groomName}
-                onChange={(e) => setGroomName(e.target.value)}
-              />
-              <Input
-                label="Nama Mempelai Wanita"
-                value={brideName}
-                onChange={(e) => setBrideName(e.target.value)}
-              />
-            </div>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Input
-                label="Orang Tua Mempelai Pria"
-                placeholder="Bapak ... & Ibu ..."
-                value={groomParents}
-                onChange={(e) => setGroomParents(e.target.value)}
-              />
-              <Input
-                label="Orang Tua Mempelai Wanita"
-                placeholder="Bapak ... & Ibu ..."
-                value={brideParents}
-                onChange={(e) => setBrideParents(e.target.value)}
-              />
-            </div>
-            <Input
-              label="Tanggal Pernikahan"
-              type="date"
-              value={weddingDate}
-              onChange={(e) => setWeddingDate(e.target.value)}
-            />
-          </div>
-        </CollapsibleSection>
-
-        {/* Template */}
-        <CollapsibleSection
-          title={design ? 'Tema warna isi' : 'Template'}
-          defaultOpen
-        >
-          {templatesLoading ? (
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {Array.from({ length: 3 }).map((_, i) => (
-                <Skeleton key={i} className="h-32 rounded-lg" />
-              ))}
-            </div>
-          ) : templates && templates.length > 0 ? (
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {templates.map((template) => (
-                <Card
-                  key={template.id}
-                  className={cn(
-                    'cursor-pointer overflow-hidden transition-all hover:shadow-md',
-                    selectedTemplateId === template.id &&
-                      'ring-2 ring-primary ring-offset-2'
-                  )}
-                  onClick={() => setSelectedTemplateId(template.id)}
-                >
-                  <div className="relative h-28 bg-gradient-to-br from-primary/10 to-primary/5">
-                    {template.thumbnail ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        src={template.thumbnail}
-                        alt={template.name}
-                        className="h-full w-full object-cover"
-                      />
-                    ) : (
-                      <div className="flex h-full items-center justify-center">
-                        <Heart className="h-7 w-7 text-primary/30" />
-                      </div>
-                    )}
-                    {selectedTemplateId === template.id && (
-                      <div className="absolute right-2 top-2 rounded-full bg-primary p-1">
-                        <Check className="h-4 w-4 text-white" />
-                      </div>
-                    )}
-                    {template.isPremium && (
-                      <div className="absolute left-2 top-2">
-                        <Badge variant="accent" className="text-xs">
-                          Premium
-                        </Badge>
-                      </div>
-                    )}
-                  </div>
-                  <CardContent className="p-3">
-                    <h3 className="text-sm font-medium">{template.name}</h3>
-                    <p className="text-xs text-muted-foreground">
-                      {template.category}
-                    </p>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
-          ) : (
-            <p className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">
-              Belum ada template tersedia.
-            </p>
-          )}
-        </CollapsibleSection>
-
-        {/* Quote & Details */}
-        <CollapsibleSection title="Kutipan & Detail">
-          <div className="space-y-4">
-            <Textarea
-              label="Kutipan"
-              placeholder="Dan di antara tanda-tanda kekuasaan-Nya ialah..."
-              value={quote}
-              onChange={(e) => setQuote(e.target.value)}
-            />
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Input
-                label="Dress Code"
-                placeholder="Contoh: Pastel / Formal"
-                value={dressCode}
-                onChange={(e) => setDressCode(e.target.value)}
-              />
-              <Input
-                label="Link Live Streaming"
-                placeholder="https://..."
-                value={streamingUrl}
-                onChange={(e) => setStreamingUrl(e.target.value)}
-              />
-            </div>
-          </div>
-        </CollapsibleSection>
-
-        {/* Events */}
-        <CollapsibleSection title="Acara">
-          <div className="space-y-4">
-            {events.map((event, index) => (
-              <div key={index} className="space-y-3 rounded-lg border p-4">
-                <div className="flex items-center justify-between">
-                  <span className="text-sm font-medium">Acara {index + 1}</span>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    className="text-destructive"
-                    onClick={() => removeEvent(index)}
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
-                </div>
+          {/* Couple Info */}
+          <CollapsibleSection title="Data Mempelai" defaultOpen>
+            <div className="space-y-4">
+              {/* Groom before bride, the order an Indonesian invitation uses. */}
+              <div className="grid gap-4 sm:grid-cols-2">
                 <Input
-                  placeholder="Nama acara (Akad Nikah, Resepsi, dll)"
-                  value={event.name}
-                  onChange={(e) => updateEvent(index, 'name', e.target.value)}
-                />
-                <div className="grid gap-3 sm:grid-cols-3">
-                  <Input
-                    label="Tanggal"
-                    type="date"
-                    value={event.date}
-                    onChange={(e) => updateEvent(index, 'date', e.target.value)}
-                  />
-                  <Input
-                    label="Mulai"
-                    type="time"
-                    value={event.startTime}
-                    onChange={(e) =>
-                      updateEvent(index, 'startTime', e.target.value)
-                    }
-                  />
-                  <Input
-                    label="Selesai"
-                    type="time"
-                    value={event.endTime ?? ''}
-                    onChange={(e) =>
-                      updateEvent(index, 'endTime', e.target.value)
-                    }
-                  />
-                </div>
-                <Input
-                  label="Nama tempat"
-                  placeholder="Gedung Serbaguna Melati"
-                  value={event.venue}
-                  onChange={(e) => updateEvent(index, 'venue', e.target.value)}
+                  label="Nama Mempelai Pria"
+                  value={groomName}
+                  onChange={(e) => setGroomName(e.target.value)}
                 />
                 <Input
-                  label="Alamat lengkap"
-                  placeholder="Jl. Mawar No. 1, Jakarta Selatan"
-                  value={event.address}
-                  onChange={(e) =>
-                    updateEvent(index, 'address', e.target.value)
-                  }
-                />
-                <Input
-                  label="Link Google Maps (opsional)"
-                  placeholder="https://maps.google.com/..."
-                  value={event.mapUrl ?? ''}
-                  onChange={(e) => updateEvent(index, 'mapUrl', e.target.value)}
+                  label="Nama Mempelai Wanita"
+                  value={brideName}
+                  onChange={(e) => setBrideName(e.target.value)}
                 />
               </div>
-            ))}
-            <Button type="button" variant="outline" onClick={addEvent}>
-              <Plus className="mr-2 h-4 w-4" />
-              Tambah Acara
-            </Button>
-          </div>
-        </CollapsibleSection>
-
-        {/* Bank Accounts */}
-        <CollapsibleSection title="Rekening / Amplop Digital">
-          <div className="space-y-4">
-            {bankAccounts.map((account, index) => (
-              <div key={index} className="space-y-3 rounded-lg border p-4">
-                <div className="flex items-center justify-between">
-                  <span className="text-sm font-medium">
-                    Rekening {index + 1}
-                  </span>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    className="text-destructive"
-                    onClick={() => removeBankAccount(index)}
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
-                </div>
+              <div className="grid gap-4 sm:grid-cols-2">
                 <Input
-                  placeholder="Nama Bank (BCA, Mandiri, dll)"
-                  value={account.bankName}
-                  onChange={(e) =>
-                    updateBankAccount(index, 'bankName', e.target.value)
-                  }
+                  label="Orang Tua Mempelai Pria"
+                  placeholder="Bapak ... & Ibu ..."
+                  value={groomParents}
+                  onChange={(e) => setGroomParents(e.target.value)}
                 />
                 <Input
-                  placeholder="Nama Pemilik Rekening"
-                  value={account.accountHolder}
-                  onChange={(e) =>
-                    updateBankAccount(index, 'accountHolder', e.target.value)
-                  }
-                />
-                <Input
-                  placeholder="Nomor Rekening"
-                  value={account.accountNumber}
-                  onChange={(e) =>
-                    updateBankAccount(index, 'accountNumber', e.target.value)
-                  }
+                  label="Orang Tua Mempelai Wanita"
+                  placeholder="Bapak ... & Ibu ..."
+                  value={brideParents}
+                  onChange={(e) => setBrideParents(e.target.value)}
                 />
               </div>
-            ))}
-            <Button type="button" variant="outline" onClick={addBankAccount}>
-              <Plus className="mr-2 h-4 w-4" />
-              Tambah Rekening
-            </Button>
-          </div>
-        </CollapsibleSection>
-
-        {/* Gallery */}
-        <CollapsibleSection title="Galeri Foto">
-          <div className="space-y-4">
-            {galleryImages.map((image, index) => (
-              <div key={image.id} className="space-y-2 rounded-lg border p-3">
-                <div className="flex items-center gap-2">
-                  <Input
-                    placeholder="URL gambar"
-                    value={image.url}
-                    onChange={(e) => updateGalleryImage(index, e.target.value)}
-                    className="flex-1"
-                  />
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    className="text-destructive"
-                    onClick={() => removeGalleryImage(index)}
-                    aria-label={`Hapus foto ${index + 1}`}
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
-                </div>
-                <Input
-                  placeholder="Keterangan foto (opsional)"
-                  value={image.caption ?? ''}
-                  onChange={(e) =>
-                    setGalleryImages(
-                      galleryImages.map((img, i) =>
-                        i === index
-                          ? { ...img, caption: e.target.value || undefined }
-                          : img
-                      )
-                    )
-                  }
-                />
-              </div>
-            ))}
-            <div className="flex flex-wrap items-center gap-3">
-              <Button type="button" variant="outline" onClick={addGalleryImage}>
-                <Plus className="mr-2 h-4 w-4" />
-                Tambah URL Manual
-              </Button>
-              <ThemedUploadButton
-                label="Upload Foto"
-                endpoint="invitationImage"
-                onClientUploadComplete={(res) => {
-                  const uploaded = res.map((file) => ({
-                    id: newId('image'),
-                    url: file.url,
-                    caption: undefined,
-                  }));
-                  setGalleryImages([...galleryImages, ...uploaded]);
-                  toast.success('Foto berhasil diunggah');
-                }}
-                onUploadError={(error) => {
-                  toast.error(`Upload gagal: ${error.message}`);
-                }}
-              />
-            </div>
-          </div>
-        </CollapsibleSection>
-
-        {/* Photo & Music */}
-        <CollapsibleSection title="Foto & Musik">
-          <div className="space-y-6">
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className="space-y-2">
-                <label className="text-sm font-medium">
-                  Foto Mempelai Pria
-                </label>
-                {groomPhoto && (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={groomPhoto}
-                    alt="Foto mempelai pria"
-                    className="h-32 w-32 rounded-lg object-cover"
-                  />
-                )}
-                <ThemedUploadButton
-                  label="Upload Foto"
-                  endpoint="invitationImage"
-                  onClientUploadComplete={(res) => {
-                    setGroomPhoto(res[0]?.url ?? '');
-                    toast.success('Foto berhasil diunggah');
-                  }}
-                  onUploadError={(error) => {
-                    toast.error(`Upload gagal: ${error.message}`);
-                  }}
-                />
-              </div>
-              <div className="space-y-2">
-                <label className="text-sm font-medium">
-                  Foto Mempelai Wanita
-                </label>
-                {bridePhoto && (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={bridePhoto}
-                    alt="Foto mempelai wanita"
-                    className="h-32 w-32 rounded-lg object-cover"
-                  />
-                )}
-                <ThemedUploadButton
-                  label="Upload Foto"
-                  endpoint="invitationImage"
-                  onClientUploadComplete={(res) => {
-                    setBridePhoto(res[0]?.url ?? '');
-                    toast.success('Foto berhasil diunggah');
-                  }}
-                  onUploadError={(error) => {
-                    toast.error(`Upload gagal: ${error.message}`);
-                  }}
-                />
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <label className="text-sm font-medium">Musik Latar</label>
-              <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-                <Input
-                  placeholder="URL musik (mp3)"
-                  value={musicUrl}
-                  onChange={(e) => setMusicUrl(e.target.value)}
-                  className="min-w-0 flex-1"
-                />
-                <ThemedUploadButton
-                  label="Upload Musik"
-                  endpoint="invitationMusic"
-                  onClientUploadComplete={(res) => {
-                    setMusicUrl(res[0]?.url ?? '');
-                    toast.success('Musik berhasil diunggah');
-                  }}
-                  onUploadError={(error) => {
-                    toast.error(`Upload gagal: ${error.message}`);
-                  }}
-                />
-              </div>
-              {musicUrl && (
-                <audio controls src={musicUrl} className="mt-2 w-full">
-                  <track kind="captions" />
-                </audio>
-              )}
-            </div>
-
-            <div className="space-y-2">
-              <label className="text-sm font-medium" htmlFor="video-url">
-                Video Prewedding
-              </label>
               <Input
-                id="video-url"
-                placeholder="https://youtu.be/... atau https://vimeo.com/..."
-                value={videoUrl}
-                onChange={(e) => setVideoUrl(e.target.value)}
+                label="Tanggal Pernikahan"
+                type="date"
+                value={weddingDate}
+                onChange={(e) => setWeddingDate(e.target.value)}
               />
-              {videoUrl.trim() !== '' && !parsedVideo && (
-                <p className="text-sm text-destructive">
-                  Tautan tidak dikenali. Gunakan tautan YouTube atau Vimeo.
-                </p>
-              )}
-              {parsedVideo && (
-                <div className="mt-2 aspect-video w-full overflow-hidden rounded-lg border">
-                  <iframe
-                    className="h-full w-full"
-                    src={parsedVideo.embedUrl}
-                    title="Pratinjau video prewedding"
-                    allow="encrypted-media; picture-in-picture"
-                    allowFullScreen
-                    referrerPolicy="strict-origin-when-cross-origin"
-                  />
-                </div>
-              )}
-              <p className="text-xs text-muted-foreground">
-                Video ditampilkan setelah galeri. Tamu menekan tombol putar
-                terlebih dahulu, jadi video tidak menghabiskan kuota mereka.
+            </div>
+          </CollapsibleSection>
+
+          {/* Template */}
+          <CollapsibleSection title={design ? 'Tema warna isi' : 'Template'}>
+            {templatesLoading ? (
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {Array.from({ length: 3 }).map((_, i) => (
+                  <Skeleton key={i} className="h-32 rounded-lg" />
+                ))}
+              </div>
+            ) : templates && templates.length > 0 ? (
+              <ThemeChooser
+                templates={templates}
+                selected={selectedTemplateId}
+                choose={(t) => setSelectedTemplateId(t.id)}
+              />
+            ) : (
+              <p className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">
+                Belum ada template tersedia.
               </p>
-            </div>
-          </div>
-        </CollapsibleSection>
+            )}
+          </CollapsibleSection>
 
-        {/* Love Story */}
-        <CollapsibleSection title="Love Story">
-          <div className="space-y-4">
-            {loveStory.map((entry, index) => (
-              <div key={index} className="space-y-3 rounded-lg border p-4">
-                <div className="flex items-center justify-between">
-                  <span className="text-sm font-medium">
-                    Cerita {index + 1}
-                  </span>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    className="text-destructive"
-                    onClick={() => removeLoveStoryEntry(index)}
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
-                </div>
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <Input
-                    placeholder="Tahun"
-                    value={entry.year}
-                    onChange={(e) =>
-                      updateLoveStoryEntry(index, 'year', e.target.value)
-                    }
-                  />
-                  <Input
-                    placeholder="Judul"
-                    value={entry.title}
-                    onChange={(e) =>
-                      updateLoveStoryEntry(index, 'title', e.target.value)
-                    }
-                  />
-                </div>
-                <Textarea
-                  placeholder="Ceritakan kisah cinta kalian..."
-                  value={entry.description}
-                  onChange={(e) =>
-                    updateLoveStoryEntry(index, 'description', e.target.value)
-                  }
+          {/* Quote & Details */}
+          <CollapsibleSection title="Kutipan & Detail">
+            <div className="space-y-4">
+              <Textarea
+                label="Kutipan"
+                placeholder="Dan di antara tanda-tanda kekuasaan-Nya ialah..."
+                value={quote}
+                onChange={(e) => setQuote(e.target.value)}
+              />
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Input
+                  label="Dress Code"
+                  placeholder="Contoh: Pastel / Formal"
+                  value={dressCode}
+                  onChange={(e) => setDressCode(e.target.value)}
+                />
+                <Input
+                  label="Link Live Streaming"
+                  placeholder="https://..."
+                  value={streamingUrl}
+                  onChange={(e) => setStreamingUrl(e.target.value)}
                 />
               </div>
-            ))}
-            <Button type="button" variant="outline" onClick={addLoveStoryEntry}>
-              <Plus className="mr-2 h-4 w-4" />
-              Tambah Cerita
-            </Button>
-          </div>
-        </CollapsibleSection>
-      </div>
+            </div>
+          </CollapsibleSection>
 
+          {/* Events */}
+          <CollapsibleSection title="Acara">
+            <div className="space-y-4">
+              {events.map((event, index) => (
+                <div key={index} className="space-y-3 rounded-lg border p-4">
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm font-medium">
+                      Acara {index + 1}
+                    </span>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="text-destructive"
+                      onClick={() => removeEvent(index)}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </div>
+                  <Input
+                    placeholder="Nama acara (Akad Nikah, Resepsi, dll)"
+                    value={event.name}
+                    onChange={(e) => updateEvent(index, 'name', e.target.value)}
+                  />
+                  <div className="grid gap-3 sm:grid-cols-3">
+                    <Input
+                      label="Tanggal"
+                      type="date"
+                      value={event.date}
+                      onChange={(e) =>
+                        updateEvent(index, 'date', e.target.value)
+                      }
+                    />
+                    <Input
+                      label="Mulai"
+                      type="time"
+                      value={event.startTime}
+                      onChange={(e) =>
+                        updateEvent(index, 'startTime', e.target.value)
+                      }
+                    />
+                    <Input
+                      label="Selesai"
+                      type="time"
+                      value={event.endTime ?? ''}
+                      onChange={(e) =>
+                        updateEvent(index, 'endTime', e.target.value)
+                      }
+                    />
+                  </div>
+                  <Input
+                    label="Nama tempat"
+                    placeholder="Gedung Serbaguna Melati"
+                    value={event.venue}
+                    onChange={(e) =>
+                      updateEvent(index, 'venue', e.target.value)
+                    }
+                  />
+                  <Input
+                    label="Alamat lengkap"
+                    placeholder="Jl. Mawar No. 1, Jakarta Selatan"
+                    value={event.address}
+                    onChange={(e) =>
+                      updateEvent(index, 'address', e.target.value)
+                    }
+                  />
+                  <Input
+                    label="Link Google Maps (opsional)"
+                    placeholder="https://maps.google.com/..."
+                    value={event.mapUrl ?? ''}
+                    onChange={(e) =>
+                      updateEvent(index, 'mapUrl', e.target.value)
+                    }
+                  />
+                </div>
+              ))}
+              <Button type="button" variant="outline" onClick={addEvent}>
+                <Plus className="mr-2 h-4 w-4" />
+                Tambah Acara
+              </Button>
+            </div>
+          </CollapsibleSection>
+
+          {/* Bank Accounts */}
+          <CollapsibleSection title="Rekening / Amplop Digital">
+            <div className="space-y-4">
+              {bankAccounts.map((account, index) => (
+                <div key={index} className="space-y-3 rounded-lg border p-4">
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm font-medium">
+                      Rekening {index + 1}
+                    </span>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="text-destructive"
+                      onClick={() => removeBankAccount(index)}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </div>
+                  <Input
+                    placeholder="Nama Bank (BCA, Mandiri, dll)"
+                    value={account.bankName}
+                    onChange={(e) =>
+                      updateBankAccount(index, 'bankName', e.target.value)
+                    }
+                  />
+                  <Input
+                    placeholder="Nama Pemilik Rekening"
+                    value={account.accountHolder}
+                    onChange={(e) =>
+                      updateBankAccount(index, 'accountHolder', e.target.value)
+                    }
+                  />
+                  <Input
+                    placeholder="Nomor Rekening"
+                    value={account.accountNumber}
+                    onChange={(e) =>
+                      updateBankAccount(index, 'accountNumber', e.target.value)
+                    }
+                  />
+                </div>
+              ))}
+              <Button type="button" variant="outline" onClick={addBankAccount}>
+                <Plus className="mr-2 h-4 w-4" />
+                Tambah Rekening
+              </Button>
+            </div>
+          </CollapsibleSection>
+
+          {/* Gallery */}
+          <CollapsibleSection title="Galeri Foto">
+            <div className="space-y-4">
+              {galleryImages.map((image, index) => (
+                <div key={image.id} className="space-y-2 rounded-lg border p-3">
+                  <div className="flex items-center gap-2">
+                    <Input
+                      placeholder="URL gambar"
+                      value={image.url}
+                      onChange={(e) =>
+                        updateGalleryImage(index, e.target.value)
+                      }
+                      className="flex-1"
+                    />
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      className="text-destructive"
+                      onClick={() => removeGalleryImage(index)}
+                      aria-label={`Hapus foto ${index + 1}`}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </div>
+                  <Input
+                    placeholder="Keterangan foto (opsional)"
+                    value={image.caption ?? ''}
+                    onChange={(e) =>
+                      setGalleryImages(
+                        galleryImages.map((img, i) =>
+                          i === index
+                            ? { ...img, caption: e.target.value || undefined }
+                            : img
+                        )
+                      )
+                    }
+                  />
+                </div>
+              ))}
+              <div className="flex flex-wrap items-center gap-3">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={addGalleryImage}
+                >
+                  <Plus className="mr-2 h-4 w-4" />
+                  Tambah URL Manual
+                </Button>
+                <ThemedUploadButton
+                  label="Upload Foto"
+                  endpoint="invitationImage"
+                  onClientUploadComplete={(res) => {
+                    const uploaded = res.map((file) => ({
+                      id: newId('image'),
+                      url: file.url,
+                      caption: undefined,
+                    }));
+                    setGalleryImages([...galleryImages, ...uploaded]);
+                    toast.success('Foto berhasil diunggah');
+                  }}
+                  onUploadError={(error) => {
+                    toast.error(`Upload gagal: ${error.message}`);
+                  }}
+                />
+              </div>
+            </div>
+          </CollapsibleSection>
+
+          {/* Photo & Music */}
+          <CollapsibleSection title="Foto & Musik">
+            <div className="space-y-6">
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="space-y-2">
+                  <label className="text-sm font-medium">
+                    Foto Mempelai Pria
+                  </label>
+                  {groomPhoto && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={groomPhoto}
+                      alt="Foto mempelai pria"
+                      className="h-32 w-32 rounded-lg object-cover"
+                    />
+                  )}
+                  <ThemedUploadButton
+                    label="Upload Foto"
+                    endpoint="invitationImage"
+                    onClientUploadComplete={(res) => {
+                      setGroomPhoto(res[0]?.url ?? '');
+                      toast.success('Foto berhasil diunggah');
+                    }}
+                    onUploadError={(error) => {
+                      toast.error(`Upload gagal: ${error.message}`);
+                    }}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <label className="text-sm font-medium">
+                    Foto Mempelai Wanita
+                  </label>
+                  {bridePhoto && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={bridePhoto}
+                      alt="Foto mempelai wanita"
+                      className="h-32 w-32 rounded-lg object-cover"
+                    />
+                  )}
+                  <ThemedUploadButton
+                    label="Upload Foto"
+                    endpoint="invitationImage"
+                    onClientUploadComplete={(res) => {
+                      setBridePhoto(res[0]?.url ?? '');
+                      toast.success('Foto berhasil diunggah');
+                    }}
+                    onUploadError={(error) => {
+                      toast.error(`Upload gagal: ${error.message}`);
+                    }}
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <label className="text-sm font-medium">Musik Latar</label>
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                  <Input
+                    placeholder="URL musik (mp3)"
+                    value={musicUrl}
+                    onChange={(e) => setMusicUrl(e.target.value)}
+                    className="min-w-0 flex-1"
+                  />
+                  <ThemedUploadButton
+                    label="Upload Musik"
+                    endpoint="invitationMusic"
+                    onClientUploadComplete={(res) => {
+                      setMusicUrl(res[0]?.url ?? '');
+                      toast.success('Musik berhasil diunggah');
+                    }}
+                    onUploadError={(error) => {
+                      toast.error(`Upload gagal: ${error.message}`);
+                    }}
+                  />
+                </div>
+                {musicUrl && (
+                  <audio controls src={musicUrl} className="mt-2 w-full">
+                    <track kind="captions" />
+                  </audio>
+                )}
+              </div>
+
+              <div className="space-y-2">
+                <label className="text-sm font-medium" htmlFor="video-url">
+                  Video Prewedding
+                </label>
+                <Input
+                  id="video-url"
+                  placeholder="https://youtu.be/... atau https://vimeo.com/..."
+                  value={videoUrl}
+                  onChange={(e) => setVideoUrl(e.target.value)}
+                />
+                {videoUrl.trim() !== '' && !parsedVideo && (
+                  <p className="text-sm text-destructive">
+                    Tautan tidak dikenali. Gunakan tautan YouTube atau Vimeo.
+                  </p>
+                )}
+                {parsedVideo && (
+                  <div className="mt-2 aspect-video w-full overflow-hidden rounded-lg border">
+                    <iframe
+                      className="h-full w-full"
+                      src={parsedVideo.embedUrl}
+                      title="Pratinjau video prewedding"
+                      allow="encrypted-media; picture-in-picture"
+                      allowFullScreen
+                      referrerPolicy="strict-origin-when-cross-origin"
+                    />
+                  </div>
+                )}
+                <p className="text-xs text-muted-foreground">
+                  Video ditampilkan setelah galeri. Tamu menekan tombol putar
+                  terlebih dahulu, jadi video tidak menghabiskan kuota mereka.
+                </p>
+              </div>
+            </div>
+          </CollapsibleSection>
+
+          {/* Love Story */}
+          <CollapsibleSection title="Love Story">
+            <div className="space-y-4">
+              {loveStory.map((entry, index) => (
+                <div key={index} className="space-y-3 rounded-lg border p-4">
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm font-medium">
+                      Cerita {index + 1}
+                    </span>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="text-destructive"
+                      onClick={() => removeLoveStoryEntry(index)}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </div>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <Input
+                      placeholder="Tahun"
+                      value={entry.year}
+                      onChange={(e) =>
+                        updateLoveStoryEntry(index, 'year', e.target.value)
+                      }
+                    />
+                    <Input
+                      placeholder="Judul"
+                      value={entry.title}
+                      onChange={(e) =>
+                        updateLoveStoryEntry(index, 'title', e.target.value)
+                      }
+                    />
+                  </div>
+                  <Textarea
+                    placeholder="Ceritakan kisah cinta kalian..."
+                    value={entry.description}
+                    onChange={(e) =>
+                      updateLoveStoryEntry(index, 'description', e.target.value)
+                    }
+                  />
+                </div>
+              ))}
+              <Button
+                type="button"
+                variant="outline"
+                onClick={addLoveStoryEntry}
+              >
+                <Plus className="mr-2 h-4 w-4" />
+                Tambah Cerita
+              </Button>
+            </div>
+          </CollapsibleSection>
+        </div>
+      </div>
       {/* Save Button */}
-      <div className="sticky bottom-4 flex items-center justify-end gap-3">
+      <div className="sticky bottom-3 z-10 ml-auto flex max-w-full flex-wrap items-center justify-end gap-2 rounded-2xl bg-white/95 p-2 shadow-lg backdrop-blur">
         {/*
          * Says out loud that there is work in progress. The guard alone is
          * invisible until you try to leave, by which point a prompt out of

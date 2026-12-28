@@ -8,27 +8,33 @@ import {
   loadDraft,
   demo,
   type Design,
+  type Collection,
 } from '@/lib/studio';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Check, Heart, Loader2, Lock } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { trpc } from '@/lib/trpc/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Card, CardContent } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
+import { ThemeChooser } from '@/components/dashboard/theme-chooser';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
-import { generateSlug } from '@/lib/utils';
-import { cn } from '@/lib/utils';
+import { cn, generateSlug } from '@/lib/utils';
 
 export default function NewInvitationPage() {
   const router = useRouter();
   const [design, setDesign] = useState<Design | undefined>(() => preset());
   const [draft, setDraft] = useState<ReturnType<typeof loadDraft>>();
   const [date, setDate] = useState('');
-  useEffect(() => setDraft(loadDraft()), []);
+  const utils = trpc.useUtils();
+  useEffect(() => {
+    setDraft(loadDraft());
+    const k = new URLSearchParams(window.location.search).get(
+      'koleksi'
+    ) as Collection;
+    if (collectionKeys.includes(k)) setDesign(preset(k));
+  }, []);
   const [brideName, setBrideName] = useState('');
   const [groomName, setGroomName] = useState('');
   const [selectedTemplateId, setSelectedTemplateId] = useState<string | null>(
@@ -49,6 +55,8 @@ export default function NewInvitationPage() {
   const createMutation = trpc.invitation.create.useMutation({
     onSuccess: (data) => {
       toast.success('Undangan berhasil dibuat!');
+      utils.invitation.list.invalidate();
+      utils.user.getQuota.invalidate();
       router.push(`/dashboard/invitations/${data.id}`);
     },
     onError: (error) => {
@@ -75,7 +83,7 @@ export default function NewInvitationPage() {
   };
 
   return (
-    <div className="mx-auto max-w-4xl space-y-8">
+    <div className="wd-stack">
       <div>
         <h1 className="text-xl font-bold sm:text-2xl">Buat Undangan Baru</h1>
         <p className="text-muted-foreground">
@@ -83,201 +91,174 @@ export default function NewInvitationPage() {
         </p>
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-8">
-        <div className="space-y-4">
-          <h2 className="text-lg font-semibold">Pilih desain kanvas</h2>
-          <div className="grid grid-cols-3 gap-4">
-            {collectionKeys.map((k) => (
-              <button
-                type="button"
-                key={k}
-                className="grid gap-2 text-sm"
-                onClick={() => setDesign(preset(k))}
-              >
-                <span
-                  className={cn(
-                    'block overflow-hidden rounded-lg shadow-md',
-                    design?.collection === k &&
-                      'ring-2 ring-primary ring-offset-4'
-                  )}
+      <form onSubmit={handleSubmit} className="wd-new">
+        <div className="min-w-0 space-y-5">
+          <div className="wd-panel space-y-5">
+            <h2>Pilih desain kanvas</h2>
+            <div className="grid grid-cols-3 gap-4">
+              {collectionKeys.map((k) => (
+                <button
+                  type="button"
+                  key={k}
+                  aria-pressed={design?.collection === k}
+                  className="grid gap-3 text-xs sm:text-sm"
+                  onClick={() => setDesign(preset(k))}
                 >
-                  <Board
-                    page={
-                      design?.collection === k ? design.cover : preset(k).cover
-                    }
-                    details={{
-                      ...demo,
-                      groomName: groomName || demo.groomName,
-                      brideName: brideName || demo.brideName,
-                      weddingDate: date || demo.weddingDate,
-                    }}
-                  />
-                </span>
-                {collections[k].label}
-              </button>
-            ))}
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            {draft && (
-              <Button
-                type="button"
-                onClick={() => {
-                  setDesign(draft.design);
-                  setBrideName(draft.details.brideName);
-                  setGroomName(draft.details.groomName);
-                  setDate(String(draft.details.weddingDate || ''));
-                  toast.success('Draf studio diterapkan');
-                }}
-              >
-                Pakai draf studio
-              </Button>
-            )}
-            <Button
-              type="button"
-              variant={design ? 'outline' : 'default'}
-              onClick={() => setDesign(undefined)}
-            >
-              Pakai template klasik
-            </Button>
-          </div>
-          <p className="text-sm text-muted-foreground">
-            {design
-              ? 'Desain kanvas aktif. Edit setiap elemen setelah undangan dibuat.'
-              : 'Sampul dan isi mengikuti template klasik.'}
-          </p>
-        </div>
-        <div className="space-y-4">
-          <h2 className="text-lg font-semibold">
-            {design ? 'Tema warna isi' : 'Pilih Template'}
-          </h2>
-          {templatesLoading ? (
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {Array.from({ length: 6 }).map((_, i) => (
-                <Skeleton key={i} className="h-48 rounded-lg" />
+                  <span
+                    className={cn(
+                      'block overflow-hidden rounded-lg shadow-md',
+                      design?.collection === k &&
+                        'ring-2 ring-primary ring-offset-4'
+                    )}
+                  >
+                    <Board
+                      page={
+                        design?.collection === k
+                          ? design.cover
+                          : preset(k).cover
+                      }
+                      details={{
+                        ...demo,
+                        groomName: groomName || demo.groomName,
+                        brideName: brideName || demo.brideName,
+                        weddingDate: date || demo.weddingDate,
+                      }}
+                    />
+                  </span>
+                  {collections[k].label}
+                </button>
               ))}
             </div>
-          ) : templates && templates.length > 0 ? (
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {templates.map((template) => (
-                <Card
-                  key={template.id}
-                  className={cn(
-                    'cursor-pointer overflow-hidden transition-all hover:shadow-md',
-                    selectedTemplateId === template.id &&
-                      'ring-2 ring-primary ring-offset-2'
-                  )}
+            <div className="flex flex-wrap items-center gap-2">
+              {draft && (
+                <Button
+                  type="button"
                   onClick={() => {
-                    if (template.isPremium && isFree) {
-                      setTargetedTemplate(template);
-                      setUpgradeDialogOpen(true);
-                      return;
-                    }
-                    setSelectedTemplateId(
-                      selectedTemplateId === template.id ? null : template.id
-                    );
+                    setDesign(draft.design);
+                    setBrideName(draft.details.brideName);
+                    setGroomName(draft.details.groomName);
+                    setDate(String(draft.details.weddingDate || ''));
+                    toast.success('Draf studio diterapkan');
                   }}
                 >
-                  <div className="relative h-32 bg-gradient-to-br from-primary/10 to-primary/5">
-                    {template.thumbnail ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        src={template.thumbnail}
-                        alt={template.name}
-                        className="h-full w-full object-cover"
-                      />
-                    ) : (
-                      <div className="flex h-full items-center justify-center">
-                        <Heart className="h-8 w-8 text-primary/30" />
-                      </div>
-                    )}
-                    {selectedTemplateId === template.id && (
-                      <div className="absolute right-2 top-2 rounded-full bg-primary p-1">
-                        <Check className="h-4 w-4 text-white" />
-                      </div>
-                    )}
-                    {template.isPremium && (
-                      <div className="absolute left-2 top-2">
-                        <Badge
-                          variant={isFree ? 'secondary' : 'accent'}
-                          className="flex items-center gap-1 text-xs"
-                        >
-                          {isFree && (
-                            <Lock className="h-3 w-3 text-amber-600" />
-                          )}
-                          Premium
-                        </Badge>
-                      </div>
-                    )}
-                  </div>
-                  <CardContent className="p-4">
-                    <h3 className="font-medium">{template.name}</h3>
-                    <p className="text-xs text-muted-foreground">
-                      {template.category}
-                    </p>
-                  </CardContent>
-                </Card>
-              ))}
+                  Pakai draf studio
+                </Button>
+              )}
+              <Button
+                type="button"
+                variant={design ? 'outline' : 'default'}
+                onClick={() => setDesign(undefined)}
+              >
+                Pakai template klasik
+              </Button>
             </div>
-          ) : (
-            <p className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">
-              Belum ada template tersedia. Undangan akan dibuat tanpa template.
-            </p>
-          )}
-        </div>
-
-        {/* Names */}
-        <div className="space-y-4">
-          <h2 className="text-lg font-semibold">Data Mempelai</h2>
-          <div className="grid gap-4 sm:grid-cols-2">
-            {/* Groom before bride, the order an Indonesian invitation uses. */}
-            <Input
-              label="Nama Mempelai Pria"
-              placeholder="Contoh: Ahmad Rizky"
-              value={groomName}
-              onChange={(e) => setGroomName(e.target.value)}
-              required
-            />
-            <Input
-              label="Nama Mempelai Wanita"
-              placeholder="Contoh: Siti Aisyah"
-              value={brideName}
-              onChange={(e) => setBrideName(e.target.value)}
-              required
-            />
-          </div>
-          <Input
-            label="Tanggal Pernikahan"
-            type="date"
-            value={date}
-            onChange={(e) => setDate(e.target.value)}
-          />
-          {slug && (
             <p className="text-sm text-muted-foreground">
-              Link undangan:{' '}
-              <code className="rounded bg-muted px-1.5 py-0.5 text-xs">
-                {typeof window !== 'undefined' ? window.location.origin : ''}/
-                {slug}
-              </code>
+              {design
+                ? 'Desain kanvas aktif. Edit setiap elemen setelah undangan dibuat.'
+                : 'Sampul dan isi mengikuti template klasik.'}
             </p>
-          )}
-        </div>
-
-        {/* Submit */}
-        <div className="flex gap-3">
-          <Button type="submit" size="lg" disabled={createMutation.isLoading}>
-            {createMutation.isLoading && (
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-            )}
-            Buat Undangan
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            size="lg"
-            onClick={() => router.back()}
+          </div>
+          <details
+            key={design ? 'canvas' : 'classic'}
+            className="wd-panel space-y-5"
+            open={!design}
           >
-            Batal
-          </Button>
+            <summary className="cursor-pointer text-sm font-semibold">
+              {design ? 'Tema warna isi' : 'Pilih template klasik'}
+              {selectedTemplateId && (
+                <span className="ml-2 font-normal text-muted-foreground">
+                  {templates?.find((t) => t.id === selectedTemplateId)?.name}
+                </span>
+              )}
+            </summary>
+            {templatesLoading ? (
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {Array.from({ length: 6 }).map((_, i) => (
+                  <Skeleton key={i} className="h-48 rounded-lg" />
+                ))}
+              </div>
+            ) : templates && templates.length > 0 ? (
+              <ThemeChooser
+                templates={templates}
+                selected={selectedTemplateId}
+                choose={(t) => {
+                  if (t.isPremium && isFree) {
+                    setTargetedTemplate(t);
+                    setUpgradeDialogOpen(true);
+                    return;
+                  }
+                  setSelectedTemplateId(
+                    selectedTemplateId === t.id ? null : t.id
+                  );
+                }}
+              />
+            ) : (
+              <p className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">
+                Belum ada template tersedia. Undangan akan dibuat tanpa
+                template.
+              </p>
+            )}
+          </details>
+        </div>
+        <div className="wd-panel min-w-0 space-y-5 lg:sticky lg:top-24">
+          {/* Names */}
+          <div className="space-y-4">
+            <h2 className="wd-subtitle">Data Mempelai</h2>
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
+              {/* Groom before bride, the order an Indonesian invitation uses. */}
+              <Input
+                label="Nama Mempelai Pria"
+                placeholder="Contoh: Ahmad Rizky"
+                value={groomName}
+                onChange={(e) => setGroomName(e.target.value)}
+                required
+              />
+              <Input
+                label="Nama Mempelai Wanita"
+                placeholder="Contoh: Siti Aisyah"
+                value={brideName}
+                onChange={(e) => setBrideName(e.target.value)}
+                required
+              />
+            </div>
+            <Input
+              label="Tanggal Pernikahan"
+              type="date"
+              value={date}
+              onChange={(e) => setDate(e.target.value)}
+            />
+            {slug && (
+              <p className="break-all text-sm text-muted-foreground">
+                Link undangan:{' '}
+                <code className="rounded bg-muted px-1.5 py-0.5 text-xs">
+                  {typeof window !== 'undefined' ? window.location.origin : ''}/
+                  {slug}
+                </code>
+              </p>
+            )}
+          </div>
+
+          {/* Submit */}
+          <div className="flex flex-wrap gap-3">
+            <Button
+              type="submit"
+              size="default"
+              disabled={createMutation.isLoading}
+            >
+              {createMutation.isLoading && (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              )}
+              Buat Undangan
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="default"
+              onClick={() => router.back()}
+            >
+              Batal
+            </Button>
+          </div>
         </div>
       </form>
 

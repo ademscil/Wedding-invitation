@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
+import { SummaryTile } from '@/components/dashboard/stats-cards';
 import { ArrowLeft, Check, X, Users, QrCode } from 'lucide-react';
 import { toast } from 'sonner';
 import { trpc } from '@/lib/trpc/client';
@@ -29,7 +30,8 @@ const playFeedback = (success: boolean) => {
   try {
     const AudioContextClass =
       window.AudioContext ||
-      (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      (window as unknown as { webkitAudioContext: typeof AudioContext })
+        .webkitAudioContext;
     if (AudioContextClass) {
       const ctx = new AudioContextClass();
       const osc = ctx.createOscillator();
@@ -37,7 +39,10 @@ const playFeedback = (success: boolean) => {
       osc.type = success ? 'sine' : 'sawtooth';
       osc.frequency.setValueAtTime(success ? 880 : 300, ctx.currentTime);
       gain.gain.setValueAtTime(0.15, ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + (success ? 0.18 : 0.3));
+      gain.gain.exponentialRampToValueAtTime(
+        0.01,
+        ctx.currentTime + (success ? 0.18 : 0.3)
+      );
       osc.connect(gain);
       gain.connect(ctx.destination);
       osc.start();
@@ -55,10 +60,11 @@ export default function CheckinPage() {
   const [result, setResult] = useState<CheckinResult>(null);
   const [scanning, setScanning] = useState(false);
 
-  const { data: stats, refetch: refetchStats } = trpc.checkin.getCheckinStats.useQuery(
-    { invitationId: id },
-    { enabled: !!id && hasQrCheckin === true, refetchInterval: 5000 }
-  );
+  const { data: stats, refetch: refetchStats } =
+    trpc.checkin.getCheckinStats.useQuery(
+      { invitationId: id },
+      { enabled: !!id && hasQrCheckin === true, refetchInterval: 5000 }
+    );
   const verify = trpc.checkin.verifyGuest.useMutation({
     onSuccess: (data) => {
       setResult(data);
@@ -67,7 +73,11 @@ export default function CheckinPage() {
       setTimeout(() => setResult(null), 5000);
     },
     onError: (error) => {
-      setResult({ success: false, message: error.message || 'Kode tidak valid', guest: null });
+      setResult({
+        success: false,
+        message: error.message || 'Kode tidak valid',
+        guest: null,
+      });
       playFeedback(false);
       toast.error(error.message || 'Gagal memverifikasi tamu');
       setTimeout(() => setResult(null), 5000);
@@ -159,7 +169,10 @@ export default function CheckinPage() {
   return (
     <div className="space-y-6">
       <div className="flex items-center gap-3">
-        <Link href={`/dashboard/invitations/${id}`} className="text-muted-foreground hover:text-foreground">
+        <Link
+          href={`/dashboard/invitations/${id}`}
+          className="text-muted-foreground hover:text-foreground"
+        >
           <ArrowLeft className="h-5 w-5" />
         </Link>
         <h1 className="text-xl font-bold sm:text-2xl">QR Check-in</h1>
@@ -167,37 +180,22 @@ export default function CheckinPage() {
 
       <InvitationTabs invitationId={id} active="checkin" />
 
-      {/* Stats */}
-      <div className="grid gap-4 sm:grid-cols-3">
-        <Card>
-          <CardContent className="flex items-center gap-3 pt-6">
-            <Users className="h-8 w-8 text-muted-foreground" />
-            <div>
-              <p className="text-2xl font-bold">{stats?.total ?? 0}</p>
-              <p className="text-xs text-muted-foreground">Total Tamu</p>
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="flex items-center gap-3 pt-6">
-            <Check className="h-8 w-8 text-green-500" />
-            <div>
-              <p className="text-2xl font-bold text-green-600">{stats?.checkedIn ?? 0}</p>
-              <p className="text-xs text-muted-foreground">Sudah Hadir</p>
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="flex items-center gap-3 pt-6">
-            <QrCode className="h-8 w-8 text-muted-foreground" />
-            <div>
-              <p className="text-2xl font-bold">
-                {stats ? stats.total - stats.checkedIn : 0}
-              </p>
-              <p className="text-xs text-muted-foreground">Belum Hadir</p>
-            </div>
-          </CardContent>
-        </Card>
+      <div className="wd-summary wd-checkin">
+        <SummaryTile
+          icon={Users}
+          label="Total Tamu"
+          value={stats?.total ?? 0}
+        />
+        <SummaryTile
+          icon={Check}
+          label="Sudah Hadir"
+          value={stats?.checkedIn ?? 0}
+        />
+        <SummaryTile
+          icon={QrCode}
+          label="Belum Hadir"
+          value={stats ? stats.total - stats.checkedIn : 0}
+        />
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
@@ -215,10 +213,16 @@ export default function CheckinPage() {
                     : 'border border-red-200 bg-red-50 text-red-900'
                 }`}
               >
-                <div className={`mt-0.5 rounded-full p-1.5 ${result.success ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
-                  {result.success ? <Check className="h-5 w-5 stroke-[2.5]" /> : <X className="h-5 w-5 stroke-[2.5]" />}
+                <div
+                  className={`mt-0.5 rounded-full p-1.5 ${result.success ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}
+                >
+                  {result.success ? (
+                    <Check className="h-5 w-5 stroke-[2.5]" />
+                  ) : (
+                    <X className="h-5 w-5 stroke-[2.5]" />
+                  )}
                 </div>
-                <div className="flex-1 min-w-0">
+                <div className="min-w-0 flex-1">
                   <p className="text-base font-bold">{result.message}</p>
                   {result.guest && (
                     <div className="mt-1.5 flex flex-wrap items-center gap-2">
@@ -251,7 +255,9 @@ export default function CheckinPage() {
                 <span className="w-full border-t" />
               </div>
               <div className="relative flex justify-center text-xs">
-                <span className="bg-card px-2 text-muted-foreground">atau input manual</span>
+                <span className="bg-card px-2 text-muted-foreground">
+                  atau input manual
+                </span>
               </div>
             </div>
 
@@ -277,15 +283,22 @@ export default function CheckinPage() {
           </CardHeader>
           <CardContent>
             {stats?.recentCheckins.length === 0 ? (
-              <p className="py-6 text-center text-sm text-muted-foreground">Belum ada check-in</p>
+              <p className="py-6 text-center text-sm text-muted-foreground">
+                Belum ada check-in
+              </p>
             ) : (
               <div className="space-y-2">
                 {stats?.recentCheckins.map((g) => (
-                  <div key={g.id} className="flex items-center justify-between rounded-lg bg-muted/50 px-3 py-2">
+                  <div
+                    key={g.id}
+                    className="flex items-center justify-between rounded-lg bg-muted/50 px-3 py-2"
+                  >
                     <div>
                       <p className="text-sm font-medium">{g.name}</p>
                       <p className="text-xs text-muted-foreground">
-                        {g.checkedInAt ? new Date(g.checkedInAt).toLocaleTimeString('id-ID') : ''}
+                        {g.checkedInAt
+                          ? new Date(g.checkedInAt).toLocaleTimeString('id-ID')
+                          : ''}
                       </p>
                     </div>
                     <span className="text-xs text-muted-foreground">

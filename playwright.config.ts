@@ -29,7 +29,11 @@ export default defineConfig({
         // it, avoiding a download when the pinned build differs. Unset in CI,
         // where Playwright manages its own browsers.
         ...(process.env.PLAYWRIGHT_CHROMIUM_PATH
-          ? { launchOptions: { executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH } }
+          ? {
+              launchOptions: {
+                executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH,
+              },
+            }
           : {}),
       },
     },
@@ -37,9 +41,12 @@ export default defineConfig({
 
   // Runs on its own port so an already-running dev server is left alone.
   webServer: {
-    command: `npx next dev -p ${PORT}`,
+    command:
+      process.env.E2E_PRODUCTION === '1'
+        ? `npx next start -H 127.0.0.1 -p ${PORT}`
+        : `npx next dev -p ${PORT}`,
     url: BASE_URL,
-    reuseExistingServer: !process.env.CI,
+    reuseExistingServer: !process.env.CI && process.env.E2E_PRODUCTION !== '1',
     timeout: 180_000,
     stdout: 'ignore',
     stderr: 'pipe',

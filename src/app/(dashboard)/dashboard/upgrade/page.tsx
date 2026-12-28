@@ -9,7 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { SUBSCRIPTION_TIERS as TIERS } from '@/lib/constants';
 import { toast } from 'sonner';
-import { FloatingGem } from '@/components/3d/floating-gem';
+
 import { PromoCodeField } from '@/components/dashboard/promo-code-field';
 
 const PLAN_FEATURES: Record<string, string[]> = {
@@ -59,10 +59,8 @@ export default function UpgradePage() {
     plan: string;
   } | null>(null);
   const { update: updateSession } = useSession();
-  const {
-    data: subscription,
-    isLoading: subscriptionLoading,
-  } = trpc.payment.getSubscription.useQuery();
+  const { data: subscription, isLoading: subscriptionLoading } =
+    trpc.payment.getSubscription.useQuery();
   const createCheckout = trpc.payment.createCheckout.useMutation();
   const confirmPayment = trpc.payment.confirmPayment.useMutation({
     onSuccess: async () => {
@@ -78,8 +76,7 @@ export default function UpgradePage() {
       const result = await createCheckout.mutateAsync({
         plan,
         // Only send a code that was priced against this same plan.
-        promoCode:
-          appliedPromo?.plan === plan ? appliedPromo.code : undefined,
+        promoCode: appliedPromo?.plan === plan ? appliedPromo.code : undefined,
       });
 
       // A code worth the full price leaves nothing to pay; the server has
@@ -153,15 +150,16 @@ export default function UpgradePage() {
   const currentTier = subscription?.tier ?? 'FREE';
 
   return (
-    <div className="space-y-8 p-6">
-      <div className="text-center">
-        <FloatingGem className="mx-auto mb-2 h-20 w-20" />
-        <h1 className="text-3xl font-bold">Upgrade Paket</h1>
+    <div className="wd-stack">
+      <div className="wd-billing">
+        <h1 className="font-display text-[27px] font-semibold">
+          Paket undangan
+        </h1>
         {/*
-          * Until the subscription is known, this line would read "Gratis" for
-          * a paying customer — the one thing they most want confirmed on the
-          * page where they are deciding whether to pay again.
-          */}
+         * Until the subscription is known, this line would read "Gratis" for
+         * a paying customer — the one thing they most want confirmed on the
+         * page where they are deciding whether to pay again.
+         */}
         {subscriptionLoading ? (
           <div className="mt-2 flex justify-center">
             <Skeleton className="h-5 w-56" />
@@ -183,8 +181,13 @@ export default function UpgradePage() {
         onApplied={setAppliedPromo}
       />
 
-      <div className="mx-auto grid max-w-5xl gap-6 md:grid-cols-2 lg:grid-cols-4">
-        {(Object.entries(TIERS) as [string, typeof TIERS[keyof typeof TIERS]][]).map(([key, tier]) => {
+      <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+        {(
+          Object.entries(TIERS) as [
+            string,
+            (typeof TIERS)[keyof typeof TIERS],
+          ][]
+        ).map(([key, tier]) => {
           const isCurrent = key === currentTier;
           const isPaid = key !== 'FREE';
           const features = PLAN_FEATURES[key] ?? [];
@@ -202,16 +205,25 @@ export default function UpgradePage() {
                 </div>
               )}
               <CardHeader className="pb-4">
-                <CardTitle className="text-lg">{tier.name}</CardTitle>
+                <CardTitle className="wd-caption">{tier.name}</CardTitle>
                 <div className="mt-2">
                   {tier.price === 0 ? (
-                    <span className="text-3xl font-bold">Gratis</span>
+                    <span className="font-display text-[27px] font-semibold">
+                      Gratis
+                    </span>
                   ) : (
                     <>
-                      <span className="text-3xl font-bold">
-                        {new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(tier.price)}
+                      <span className="font-display text-[27px] font-semibold">
+                        {new Intl.NumberFormat('id-ID', {
+                          style: 'currency',
+                          currency: 'IDR',
+                          maximumFractionDigits: 0,
+                        }).format(tier.price)}
                       </span>
-                      <span className="text-sm text-muted-foreground"> / {tier.duration}</span>
+                      <span className="text-sm text-muted-foreground">
+                        {' '}
+                        / {tier.duration}
+                      </span>
                     </>
                   )}
                 </div>
@@ -219,8 +231,11 @@ export default function UpgradePage() {
               <CardContent className="flex flex-1 flex-col gap-4">
                 <ul className="flex-1 space-y-2">
                   {features.map((feature) => (
-                    <li key={feature} className="flex items-start gap-2 text-sm">
-                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-green-500" />
+                    <li
+                      key={feature}
+                      className="flex items-start gap-2 text-sm"
+                    >
+                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
                       {feature}
                     </li>
                   ))}
@@ -229,9 +244,18 @@ export default function UpgradePage() {
                   className="w-full"
                   variant={key === 'PREMIUM' ? 'default' : 'outline'}
                   disabled={isCurrent || !isPaid || loading === key}
-                  onClick={() => isPaid && handleUpgrade(key as 'STARTER' | 'PREMIUM' | 'BUSINESS')}
+                  onClick={() =>
+                    isPaid &&
+                    handleUpgrade(key as 'STARTER' | 'PREMIUM' | 'BUSINESS')
+                  }
                 >
-                  {isCurrent ? 'Paket Aktif' : isPaid ? (loading === key ? 'Memproses...' : 'Pilih Paket') : 'Gratis'}
+                  {isCurrent
+                    ? 'Paket Aktif'
+                    : isPaid
+                      ? loading === key
+                        ? 'Memproses...'
+                        : 'Pilih Paket'
+                      : 'Gratis'}
                 </Button>
               </CardContent>
             </Card>

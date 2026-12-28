@@ -12,7 +12,6 @@ import {
   ListChecks,
   AlertTriangle,
   Sparkles,
-  Users,
   Armchair,
 } from 'lucide-react';
 import { format } from 'date-fns';
@@ -52,34 +51,7 @@ function parseMoney(value: string): number {
   return digits ? Number.parseInt(digits, 10) : 0;
 }
 
-function SummaryTile({
-  icon: Icon,
-  label,
-  value,
-  hint,
-  tone,
-}: {
-  icon: typeof Wallet;
-  label: string;
-  value: string;
-  hint?: string;
-  tone?: string;
-}) {
-  return (
-    <Card>
-      <CardContent className="flex items-start gap-3 pt-6">
-        <div className="rounded-full bg-muted p-2.5">
-          <Icon className="h-4 w-4 text-muted-foreground" />
-        </div>
-        <div className="min-w-0">
-          <p className="text-xs text-muted-foreground">{label}</p>
-          <p className={`truncate text-lg font-semibold ${tone ?? ''}`}>{value}</p>
-          {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
-        </div>
-      </CardContent>
-    </Card>
-  );
-}
+import { SummaryTile } from '@/components/dashboard/stats-cards';
 
 export default function PlannerPage() {
   const { id } = useParams<{ id: string }>();
@@ -87,9 +59,11 @@ export default function PlannerPage() {
   const enabled = !!id && hasPlanner === true;
 
   const [tab, setTab] = useState<Tab>('budget');
-  const [confirmDelete, setConfirmDelete] = useState<
-    { kind: 'budget' | 'vendors' | 'checklist'; id: string; label: string } | null
-  >(null);
+  const [confirmDelete, setConfirmDelete] = useState<{
+    kind: 'budget' | 'vendors' | 'checklist';
+    id: string;
+    label: string;
+  } | null>(null);
 
   const utils = trpc.useUtils();
 
@@ -111,10 +85,22 @@ export default function PlannerPage() {
    */
   const refresh = () =>
     Promise.all([
-      utils.planner.getSummary.invalidate({ invitationId: id }, { refetchType: 'all' }),
-      utils.planner.listBudget.invalidate({ invitationId: id }, { refetchType: 'all' }),
-      utils.planner.listVendors.invalidate({ invitationId: id }, { refetchType: 'all' }),
-      utils.planner.listChecklist.invalidate({ invitationId: id }, { refetchType: 'all' }),
+      utils.planner.getSummary.invalidate(
+        { invitationId: id },
+        { refetchType: 'all' }
+      ),
+      utils.planner.listBudget.invalidate(
+        { invitationId: id },
+        { refetchType: 'all' }
+      ),
+      utils.planner.listVendors.invalidate(
+        { invitationId: id },
+        { refetchType: 'all' }
+      ),
+      utils.planner.listChecklist.invalidate(
+        { invitationId: id },
+        { refetchType: 'all' }
+      ),
     ]);
 
   const onError = (error: { message: string }) =>
@@ -143,7 +129,10 @@ export default function PlannerPage() {
     },
     onError: (error, _vars, context) => {
       if (context?.previous) {
-        utils.planner.listBudget.setData({ invitationId: id }, context.previous);
+        utils.planner.listBudget.setData(
+          { invitationId: id },
+          context.previous
+        );
       }
       onError(error);
     },
@@ -175,7 +164,10 @@ export default function PlannerPage() {
     },
     onError: (error, _vars, context) => {
       if (context?.previous) {
-        utils.planner.listVendors.setData({ invitationId: id }, context.previous);
+        utils.planner.listVendors.setData(
+          { invitationId: id },
+          context.previous
+        );
       }
       onError(error);
     },
@@ -199,7 +191,9 @@ export default function PlannerPage() {
   const updateChecklist = trpc.planner.updateChecklist.useMutation({
     onMutate: async (vars) => {
       await utils.planner.listChecklist.cancel({ invitationId: id });
-      const previous = utils.planner.listChecklist.getData({ invitationId: id });
+      const previous = utils.planner.listChecklist.getData({
+        invitationId: id,
+      });
       utils.planner.listChecklist.setData({ invitationId: id }, (old) =>
         old?.map((task) =>
           task.id === vars.id
@@ -289,10 +283,10 @@ export default function PlannerPage() {
     <div className="space-y-6">
       <div className="flex items-center gap-3">
         {/*
-          * asChild renders one <a> styled as a button. A <button> nested in an
-          * <a> is invalid, and with only an icon inside it announces as
-          * nothing at all.
-          */}
+         * asChild renders one <a> styled as a button. A <button> nested in an
+         * <a> is invalid, and with only an icon inside it announces as
+         * nothing at all.
+         */}
         <Button asChild variant="ghost" size="icon">
           <Link
             href={`/dashboard/invitations/${id}`}
@@ -311,30 +305,9 @@ export default function PlannerPage() {
 
       <InvitationTabs invitationId={id} active="planner" />
 
-      {/* Page navigation */}
-      <div className="flex gap-1 rounded-lg border bg-muted/50 p-1">
-        <Link
-          href={`/dashboard/invitations/${id}`}
-          className="flex-1 rounded-md px-4 py-2 text-center text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
-        >
-          Detail
-        </Link>
-        <Link
-          href={`/dashboard/invitations/${id}/guests`}
-          className="flex flex-1 items-center justify-center gap-1.5 rounded-md px-4 py-2 text-center text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
-        >
-          <Users className="h-4 w-4" />
-          Tamu
-        </Link>
-        <span className="flex flex-1 items-center justify-center gap-1.5 rounded-md bg-white px-4 py-2 text-center text-sm font-medium shadow-sm">
-          <ListChecks className="h-4 w-4" />
-          Planner
-        </span>
-      </div>
-
       {/* Summary */}
       {summary && (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="wd-summary">
           <SummaryTile
             icon={Wallet}
             label="Total anggaran"
@@ -438,7 +411,10 @@ export default function PlannerPage() {
                 inputMode="numeric"
                 value={budgetForm.estimatedCost}
                 onChange={(e) =>
-                  setBudgetForm((f) => ({ ...f, estimatedCost: e.target.value }))
+                  setBudgetForm((f) => ({
+                    ...f,
+                    estimatedCost: e.target.value,
+                  }))
                 }
                 className="sm:w-44"
               />
@@ -802,7 +778,9 @@ export default function PlannerPage() {
                         </p>
                         <p
                           className={`text-xs ${
-                            overdue ? 'font-medium text-red-600' : 'text-muted-foreground'
+                            overdue
+                              ? 'font-medium text-red-600'
+                              : 'text-muted-foreground'
                           }`}
                         >
                           {phaseLabel(task.phase)}
@@ -844,9 +822,7 @@ export default function PlannerPage() {
         onOpenChange={(open) => !open && setConfirmDelete(null)}
         title="Hapus item ini?"
         description={
-          confirmDelete
-            ? `"${confirmDelete.label}" akan dihapus permanen.`
-            : ''
+          confirmDelete ? `"${confirmDelete.label}" akan dihapus permanen.` : ''
         }
         confirmLabel="Hapus"
         variant="destructive"

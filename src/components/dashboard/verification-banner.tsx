@@ -32,7 +32,7 @@ export function VerificationBanner() {
   if (!data || data.isVerified) return null;
 
   return (
-    <div className="rounded-lg border border-amber-300 bg-amber-50 p-4 dark:border-amber-800 dark:bg-amber-950/30">
+    <div className="rounded-2xl border border-[#eadfc9] bg-[#fffaf1] px-5 py-3 text-sm [overflow-wrap:anywhere]">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-start gap-3">
           <MailWarning className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" />
@@ -40,7 +40,7 @@ export function VerificationBanner() {
             <p className="font-semibold text-amber-900 dark:text-amber-200">
               Email belum diverifikasi
             </p>
-            <p className="text-sm text-amber-800/80 dark:text-amber-300/80">
+            <p className="text-xs text-amber-800 dark:text-amber-300/80">
               Verifikasi email {data.email ? `(${data.email})` : ''} agar akun
               Anda tetap aman dan mudah dipulihkan.
             </p>
@@ -50,7 +50,7 @@ export function VerificationBanner() {
         <Button
           size="sm"
           variant="outline"
-          className="shrink-0 border-amber-400 bg-amber-100 text-amber-900 hover:bg-amber-200 dark:bg-amber-900/40 dark:text-amber-100"
+          className="shrink-0 rounded-full border-[#d2c4a5] bg-white text-amber-900 hover:bg-amber-50"
           onClick={() => resend.mutate()}
           disabled={resend.isPending}
         >

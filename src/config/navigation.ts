@@ -6,6 +6,7 @@ import {
   Settings,
   QrCode,
   CreditCard,
+  PanelsTopLeft,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -18,17 +19,18 @@ export interface NavItem {
 
 export const dashboardNav: NavItem[] = [
   {
-    title: 'Dashboard',
+    title: 'Beranda',
     href: '/dashboard',
     icon: LayoutDashboard,
   },
   {
-    title: 'Undangan Saya',
+    title: 'Undangan saya',
     href: '/dashboard/invitations',
     icon: Mail,
   },
+  { title: 'Studio desain', href: '/dashboard/studio', icon: PanelsTopLeft },
   {
-    title: 'Upgrade',
+    title: 'Paket',
     href: '/dashboard/upgrade',
     icon: CreditCard,
   },

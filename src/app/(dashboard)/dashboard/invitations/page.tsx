@@ -1,79 +1,92 @@
 'use client';
-
-import Link from 'next/link';
-import { Plus, Mail } from 'lucide-react';
+import { useState } from 'react';
+import { Search } from 'lucide-react';
 import { trpc } from '@/lib/trpc/client';
-import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Button } from '@/components/ui/button';
 import { ErrorState } from '@/components/ui/error-state';
 import { InvitationCard } from '@/components/dashboard/invitation-card';
+import {
+  CreateLink,
+  projectName,
+  Spotlight,
+  states,
+  stateOf,
+} from '@/components/dashboard/overview';
 
 export default function InvitationsPage() {
-  const {
-    data: invitations,
-    isLoading,
-    isError,
-    error,
-    refetch,
-  } = trpc.invitation.list.useQuery();
-
+  const { data, isLoading, isError, error, refetch } =
+    trpc.invitation.list.useQuery(undefined, { staleTime: 0 });
+  const [term, setTerm] = useState(''),
+    [filter, setFilter] = useState('');
+  const visible =
+    data?.filter(
+      (row) =>
+        (!filter || stateOf(row) === filter) &&
+        (projectName(row) + ' ' + row.slug)
+          .toLowerCase()
+          .includes(term.trim().toLowerCase())
+    ) ?? [];
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-xl font-bold sm:text-2xl">Undangan Saya</h1>
-          <p className="text-muted-foreground">
-            Kelola semua undangan pernikahan Anda
-          </p>
-        </div>
-        <Link href="/dashboard/invitations/new">
-          <Button>
-            <Plus className="mr-2 h-4 w-4" />
-            Buat Undangan Baru
-          </Button>
-        </Link>
+    <div className="wd-stack">
+      <div className="wd-heading">
+        <h1>Undangan saya</h1>
+        {!!data?.length && <CreateLink />}
       </div>
-
-      {/* Content */}
       {isError ? (
-        <ErrorState message={error?.message} onRetry={() => refetch()} />
+        <ErrorState message={error.message} onRetry={() => refetch()} />
       ) : isLoading ? (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="space-y-3">
-              <Skeleton className="h-40 w-full rounded-lg" />
-              <Skeleton className="h-5 w-3/4" />
-              <Skeleton className="h-4 w-1/2" />
-              <Skeleton className="h-8 w-full" />
-            </div>
-          ))}
-        </div>
-      ) : invitations && invitations.length > 0 ? (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {invitations.map((invitation) => (
-            <InvitationCard key={invitation.id} invitation={invitation} />
-          ))}
-        </div>
+        <Skeleton className="h-60" />
+      ) : !data?.length ? (
+        <Spotlight />
       ) : (
-        <div className="flex flex-col items-center justify-center rounded-lg border border-dashed bg-white py-20">
-          <div className="mb-4 rounded-full bg-primary/10 p-4">
-            <Mail className="h-10 w-10 text-primary" />
+        <>
+          <div className="flex flex-wrap items-center gap-3">
+            <label className="flex min-w-0 flex-1 items-center gap-3 rounded-xl border bg-white px-4 py-3 text-sm">
+              <Search size={17} className="shrink-0" />
+              <input
+                aria-label="Cari undangan"
+                type="search"
+                placeholder="Cari nama atau tautan"
+                value={term}
+                onChange={(e) => setTerm(e.target.value)}
+                className="min-w-0 flex-1 bg-transparent focus-visible:outline-none"
+              />
+            </label>
+            <select
+              className="rounded-xl border bg-white px-3 py-3 text-sm"
+              aria-label="Filter status"
+              value={filter}
+              onChange={(e) => setFilter(e.target.value)}
+            >
+              <option value="">Semua status</option>
+              {Object.entries(states).map(([key, label]) => (
+                <option key={key} value={key}>
+                  {label}
+                </option>
+              ))}
+            </select>
           </div>
-          <h3 className="mb-2 text-lg font-semibold">
-            Belum ada undangan
-          </h3>
-          <p className="mb-6 max-w-sm text-center text-sm text-muted-foreground">
-            Buat undangan pernikahan digital pertama Anda. Pilih template, isi
-            data, dan bagikan ke tamu undangan.
-          </p>
-          <Link href="/dashboard/invitations/new">
-            <Button size="lg">
-              <Plus className="mr-2 h-4 w-4" />
-              Buat Undangan Pertama
-            </Button>
-          </Link>
-        </div>
+          <div className="grid gap-4">
+            {visible.map((inv) => (
+              <InvitationCard key={inv.id} invitation={inv} />
+            ))}
+            {!visible.length && (
+              <div className="wd-panel text-center">
+                <p>Tidak ada undangan yang cocok.</p>
+                <Button
+                  variant="link"
+                  onClick={() => {
+                    setTerm('');
+                    setFilter('');
+                  }}
+                >
+                  Atur ulang pencarian
+                </Button>
+              </div>
+            )}
+          </div>
+        </>
       )}
     </div>
   );

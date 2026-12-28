@@ -1,217 +1,186 @@
 'use client';
 
-import { readDesign } from '@/lib/studio';
-import { Board } from '@/components/studio/artboard';
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import {
-  Edit,
-  Eye,
-  Share2,
-  Trash2,
-  Copy,
-  Users,
-  BarChart3,
-  Calendar,
-  Heart,
-} from 'lucide-react';
+import { ArrowUpRight, Copy, Eye, Trash2, PenTool } from 'lucide-react';
 import { toast } from 'sonner';
-import {
-  Card,
-  CardContent,
-  CardFooter,
-  CardHeader,
-} from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { ConfirmDialog } from '@/components/ui/confirm-dialog';
-import { formatDate } from '@/lib/utils';
-import { INVITATION_STATUS } from '@/lib/constants';
 import { trpc } from '@/lib/trpc/client';
-import { coupleNames } from '@/lib/invitation-data';
+import { readDesign } from '@/lib/studio';
+import { formatDate } from '@/lib/utils';
+import { Board } from '@/components/studio/artboard';
+import { getTemplateTheme } from '@/templates/registry';
+import { Button } from '@/components/ui/button';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
+import {
+  type Project,
+  projectDesign,
+  projectName,
+  projectPath,
+  studioPath,
+  Status,
+  ShareControl,
+} from './overview';
 
-interface InvitationCardProps {
-  invitation: {
-    id: string;
-    slug: string;
-    settings?: string;
-    brideName: string;
-    groomName: string;
-    weddingDate: Date | string | null;
-    status: string;
-    template?: { name: string; thumbnail: string | null } | null;
-    _count: {
-      guests: number;
-      wishes: number;
-      analyticsEvents: number;
-    };
-  };
+export function Jacket({
+  inv,
+}: {
+  inv: Pick<
+    Project,
+    'template' | 'settings' | 'weddingDate' | 'groomName' | 'brideName'
+  >;
+}) {
+  const design = readDesign(inv.settings);
+  const theme = getTemplateTheme(inv.template?.componentName || 'elegant');
+  if (design) return <Board page={design.cover} details={inv} />;
+  const { background, text, secondary } = theme.colors;
+  return (
+    <div
+      className="flex aspect-[9/16] w-full flex-col justify-center p-[6%]"
+      style={{ background, color: text, containerType: 'inline-size' }}
+    >
+      <div
+        className="flex h-full flex-col items-center justify-center gap-[6cqw] border text-center"
+        style={{ borderColor: secondary }}
+      >
+        <span className="text-[6cqw] tracking-[.22em]">PERNIKAHAN</span>
+        <div
+          className="max-w-full break-words px-1 text-[17cqw] leading-tight"
+          style={{ fontFamily: theme.fonts.heading }}
+        >
+          {inv.groomName.split(' ')[0]}
+          <span
+            className="block font-script text-[16cqw]"
+            style={{ color: secondary }}
+          >
+            &amp;
+          </span>
+          {inv.brideName.split(' ')[0]}
+        </div>
+        {inv.weddingDate && (
+          <span className="text-[7cqw]">
+            {formatDate(inv.weddingDate, 'short')}
+          </span>
+        )}
+      </div>
+    </div>
+  );
 }
 
-export function InvitationCard({ invitation }: InvitationCardProps) {
-  const design = readDesign(invitation.settings);
-  const router = useRouter();
-  const utils = trpc.useUtils();
-  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
-
-  const deleteMutation = trpc.invitation.delete.useMutation({
+export function InvitationCard({ invitation: inv }: { invitation: Project }) {
+  const router = useRouter(),
+    utils = trpc.useUtils();
+  const [open, setOpen] = useState(false);
+  const invalidate = () => {
+    utils.invitation.list.invalidate();
+    utils.user.getQuota.invalidate();
+  };
+  const remove = trpc.invitation.delete.useMutation({
     onSuccess: () => {
+      invalidate();
+      setOpen(false);
       toast.success('Undangan berhasil dihapus');
-      utils.invitation.list.invalidate();
-      setShowDeleteConfirm(false);
     },
-    onError: () => {
-      toast.error('Gagal menghapus undangan');
-    },
+    onError: (e) => toast.error(e.message),
   });
-
-  const duplicateMutation = trpc.invitation.duplicate.useMutation({
+  const duplicate = trpc.invitation.duplicate.useMutation({
     onSuccess: (copy) => {
-      toast.success('Undangan disalin. Sekarang tinggal diubah seperlunya.');
-      utils.invitation.list.invalidate();
-      // Straight into the copy: duplicating is always a prelude to editing.
-      router.push(`/dashboard/invitations/${copy.id}`);
+      invalidate();
+      toast.success('Undangan disalin ke draf');
+      router.push('/dashboard/invitations/' + copy.id);
     },
-    onError: (error) => {
-      toast.error(error.message || 'Gagal menyalin undangan');
-    },
+    onError: (e) => toast.error(e.message),
   });
-
-  const statusConfig =
-    INVITATION_STATUS[invitation.status as keyof typeof INVITATION_STATUS] ||
-    INVITATION_STATUS.DRAFT;
-
-  const handleShare = async () => {
-    const url = `${window.location.origin}/${invitation.slug}`;
-    try {
-      await navigator.clipboard.writeText(url);
-      toast.success('Link undangan disalin!');
-    } catch {
-      toast.error('Gagal menyalin link');
-    }
-  };
-
-  const handleDelete = () => {
-    setShowDeleteConfirm(true);
-  };
-
+  const name = projectName(inv);
   return (
-    <Card className="group overflow-hidden transition-shadow hover:shadow-md">
-      {/* Template thumbnail placeholder */}
-      <div className="relative h-40 bg-gradient-to-br from-primary/10 to-primary/5">
-        {design ? (
-          <div className="mx-auto w-[90px]">
-            <Board page={design.cover} details={invitation} />
-          </div>
-        ) : invitation.template?.thumbnail ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={invitation.template.thumbnail}
-            alt=""
-            className="h-full w-full object-cover"
-          />
-        ) : (
-          <div className="flex h-full items-center justify-center">
-            <Heart className="h-12 w-12 text-primary/30" />
-          </div>
-        )}
-        <div className="absolute right-2 top-2">
-          <Badge
-            variant={
-              invitation.status === 'PUBLISHED' ? 'success' : 'secondary'
-            }
-            className="text-xs"
-          >
-            {statusConfig.label}
-          </Badge>
+    <article className="wd-row">
+      <div className="wd-jacket">
+        <div className="w-[60%] overflow-hidden rounded shadow-lg">
+          <Jacket inv={inv} />
         </div>
       </div>
-
-      <CardHeader className="pb-2">
-        <Link
-          href={`/dashboard/invitations/${invitation.id}`}
-          className="hover:underline"
-        >
-          <h3 className="truncate text-lg font-semibold">
-            {invitation.brideName && invitation.groomName
-              ? coupleNames(invitation)
-              : 'Undangan Baru'}
-          </h3>
-        </Link>
-        {invitation.weddingDate && (
-          <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
-            <Calendar className="h-3.5 w-3.5" />
-            {formatDate(invitation.weddingDate, 'short')}
-          </div>
-        )}
-      </CardHeader>
-
-      <CardContent className="pb-3">
-        <div className="flex items-center gap-4 text-sm text-muted-foreground">
-          <span className="flex items-center gap-1">
-            <Users className="h-3.5 w-3.5" />
-            {invitation._count.guests} tamu
-          </span>
-          <span className="flex items-center gap-1">
-            <BarChart3 className="h-3.5 w-3.5" />
-            {invitation._count.analyticsEvents} views
-          </span>
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-center gap-3">
+          <Status inv={inv} />
+          <span className="wd-caption">{projectDesign(inv)}</span>
         </div>
-      </CardContent>
-
-      <CardFooter className="gap-1 border-t bg-muted/30 px-3 py-2">
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => router.push(`/dashboard/invitations/${invitation.id}`)}
+        <Link
+          href={projectPath(inv)}
+          className="wd-subtitle my-2 block [overflow-wrap:anywhere] hover:underline"
         >
-          <Edit className="mr-1 h-3.5 w-3.5" />
-          Edit
+          {name}
+        </Link>
+        <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
+          <span>
+            {inv.weddingDate
+              ? formatDate(inv.weddingDate, 'short')
+              : 'Tanpa tanggal'}
+          </span>
+          <span>{inv._count.guests} tamu</span>
+          <span>{inv._count.analyticsEvents} kunjungan</span>
+          <span>{inv._count.wishes} ucapan</span>
+        </p>
+      </div>
+      <div className="wd-row-actions">
+        <Button asChild size="sm">
+          <Link href={projectPath(inv)}>
+            Kelola
+            <ArrowUpRight size={15} />
+          </Link>
+        </Button>
+        <Button asChild variant="outline" size="sm">
+          <Link href={studioPath(inv)}>
+            <PenTool size={15} />
+            Edit di kanvas
+          </Link>
+        </Button>
+        <Button asChild variant="ghost" size="icon" title="Pratinjau">
+          <a
+            aria-label="Pratinjau"
+            href={'/' + inv.slug}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <Eye size={17} />
+          </a>
+        </Button>
+        <ShareControl inv={inv} />
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          title="Salin undangan"
+          aria-label={'Salin undangan ' + name}
+          disabled={duplicate.isLoading}
+          onClick={() => duplicate.mutate({ id: inv.id })}
+        >
+          <Copy size={16} />
         </Button>
         <Button
+          type="button"
           variant="ghost"
-          size="sm"
-          onClick={() => window.open(`/${invitation.slug}`, '_blank')}
+          size="icon"
+          title="Hapus undangan"
+          aria-label={'Hapus undangan ' + name}
+          className="text-destructive"
+          onClick={() => setOpen(true)}
         >
-          <Eye className="mr-1 h-3.5 w-3.5" />
-          Preview
+          <Trash2 size={16} />
         </Button>
-        <Button variant="ghost" size="sm" onClick={handleShare}>
-          <Share2 className="mr-1 h-3.5 w-3.5" />
-          Share
-        </Button>
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => duplicateMutation.mutate({ id: invitation.id })}
-          disabled={duplicateMutation.isLoading}
-          title="Buat salinan undangan ini"
-        >
-          <Copy className="mr-1 h-3.5 w-3.5" />
-          {duplicateMutation.isLoading ? 'Menyalin...' : 'Salin'}
-        </Button>
-        <Button
-          variant="ghost"
-          size="sm"
-          className="ml-auto text-destructive hover:text-destructive"
-          aria-label={`Hapus undangan ${coupleNames(invitation)}`}
-          onClick={handleDelete}
-          disabled={deleteMutation.isLoading}
-        >
-          <Trash2 className="h-3.5 w-3.5" />
-        </Button>
-      </CardFooter>
-
+      </div>
       <ConfirmDialog
-        open={showDeleteConfirm}
-        onOpenChange={setShowDeleteConfirm}
+        open={open}
+        onOpenChange={setOpen}
         title="Hapus Undangan?"
-        description={`Undangan ${coupleNames(invitation)} beserta seluruh data tamu, ucapan, dan riwayatnya akan dihapus permanen. Tindakan ini tidak bisa dibatalkan.`}
+        description={
+          'Undangan ' +
+          name +
+          ' beserta seluruh data tamu, ucapan, dan riwayatnya akan dihapus permanen. Tindakan ini tidak bisa dibatalkan.'
+        }
         confirmLabel="Ya, Hapus"
-        isLoading={deleteMutation.isLoading}
-        onConfirm={() => deleteMutation.mutate({ id: invitation.id })}
+        isLoading={remove.isLoading}
+        onConfirm={() => remove.mutate({ id: inv.id })}
       />
-    </Card>
+    </article>
   );
 }

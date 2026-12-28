@@ -54,6 +54,7 @@ import './editor.css';
 
 type Props = {
   initial: Design;
+  convertingClassic?: boolean;
   invitation: TemplateProps['invitation'];
   onClose: () => void;
   onSave: (design: Design, details: Details) => Promise<void>;
@@ -64,7 +65,14 @@ type Page = keyof typeof pages;
 function uid() {
   return 'el-' + Math.random().toString(36).slice(2);
 }
-export function Editor({ initial, invitation, onClose, onSave, demo }: Props) {
+export function Editor({
+  initial,
+  convertingClassic,
+  invitation,
+  onClose,
+  onSave,
+  demo,
+}: Props) {
   const [section, setSection] = useState<Page>('cover');
   const [panel, setPanel] = useState<'tools' | 'props'>('tools');
   const [design, setDesign] = useState(initial);
@@ -338,6 +346,12 @@ export function Editor({ initial, invitation, onClose, onSave, demo }: Props) {
           }
         >
           <Group title="Koleksi desain">
+            {convertingClassic && (
+              <p className="mb-3 rounded-lg bg-amber-50 p-3 text-xs leading-relaxed text-amber-900">
+                Template klasik masih aktif. Jika disimpan, desain kanvas ini
+                akan menggantikan tampilan undangan.
+              </p>
+            )}
             <div className="grid grid-cols-3 gap-2">
               {collectionKeys.map((k) => (
                 <button

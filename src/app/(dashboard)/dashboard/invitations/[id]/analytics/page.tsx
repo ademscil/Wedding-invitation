@@ -26,31 +26,7 @@ import { id as localeId } from 'date-fns/locale';
 import { useFeature, FeatureLocked } from '@/components/dashboard/feature-gate';
 import { coupleNames } from '@/lib/invitation-data';
 
-function StatCard({
-  icon: Icon,
-  label,
-  value,
-  color,
-}: {
-  icon: typeof Eye;
-  label: string;
-  value: number;
-  color: string;
-}) {
-  return (
-    <Card>
-      <CardContent className="flex items-center gap-4 pt-6">
-        <div className="rounded-full p-3" style={{ backgroundColor: color + '20' }}>
-          <Icon className="h-5 w-5" style={{ color }} />
-        </div>
-        <div>
-          <p className="text-2xl font-bold">{value.toLocaleString('id-ID')}</p>
-          <p className="text-sm text-muted-foreground">{label}</p>
-        </div>
-      </CardContent>
-    </Card>
-  );
-}
+import { SummaryTile } from '@/components/dashboard/stats-cards';
 
 export default function AnalyticsPage() {
   const hasAnalytics = useFeature('hasAnalytics');
@@ -96,10 +72,18 @@ export default function AnalyticsPage() {
 
   const rsvpPieData = rsvpStats
     ? [
-        { name: 'Hadir', value: rsvpStats.attending, color: '#7BAF7B' },
-        { name: 'Tidak Hadir', value: rsvpStats.notAttending, color: '#C75050' },
-        { name: 'Mungkin', value: rsvpStats.maybe, color: '#D4A574' },
-        { name: 'Belum Konfirmasi', value: rsvpStats.pending, color: '#9CA3AF' },
+        { name: 'Hadir', value: rsvpStats.attending, color: '#438069' },
+        {
+          name: 'Tidak Hadir',
+          value: rsvpStats.notAttending,
+          color: '#b26049',
+        },
+        { name: 'Mungkin', value: rsvpStats.maybe, color: '#b4873c' },
+        {
+          name: 'Belum Konfirmasi',
+          value: rsvpStats.pending,
+          color: '#aab7ae',
+        },
       ].filter((d) => d.value > 0)
     : [];
 
@@ -161,11 +145,27 @@ export default function AnalyticsPage() {
       <InvitationTabs invitationId={id} active="analytics" />
 
       {/* Stat Cards */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard icon={Eye} label="Total Kunjungan" value={stats?.totalViews ?? 0} color="#6366F1" />
-        <StatCard icon={Users} label="RSVP Masuk" value={stats?.totalRsvps ?? 0} color="#7BAF7B" />
-        <StatCard icon={MessageCircle} label="Ucapan" value={stats?.totalWishes ?? 0} color="#D4A574" />
-        <StatCard icon={Gift} label="Klik Hadiah" value={stats?.totalGiftClicks ?? 0} color="#C97B7B" />
+      <div className="wd-summary">
+        <SummaryTile
+          icon={Eye}
+          label="Total Kunjungan"
+          value={stats?.totalViews ?? 0}
+        />
+        <SummaryTile
+          icon={Users}
+          label="RSVP Masuk"
+          value={stats?.totalRsvps ?? 0}
+        />
+        <SummaryTile
+          icon={MessageCircle}
+          label="Ucapan"
+          value={stats?.totalWishes ?? 0}
+        />
+        <SummaryTile
+          icon={Gift}
+          label="Klik Hadiah"
+          value={stats?.totalGiftClicks ?? 0}
+        />
       </div>
 
       {/* Views Chart */}
@@ -178,8 +178,8 @@ export default function AnalyticsPage() {
             <AreaChart data={viewsChartData}>
               <defs>
                 <linearGradient id="viewsGradient" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#6366F1" stopOpacity={0.3} />
-                  <stop offset="95%" stopColor="#6366F1" stopOpacity={0} />
+                  <stop offset="5%" stopColor="#2e6756" stopOpacity={0.3} />
+                  <stop offset="95%" stopColor="#2e6756" stopOpacity={0} />
                 </linearGradient>
               </defs>
               <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
@@ -194,7 +194,7 @@ export default function AnalyticsPage() {
                 type="monotone"
                 dataKey="views"
                 name="Kunjungan"
-                stroke="#6366F1"
+                stroke="#2e6756"
                 fill="url(#viewsGradient)"
                 strokeWidth={2}
               />
@@ -241,15 +241,25 @@ export default function AnalyticsPage() {
               {rsvpStats && (
                 <>
                   <div className="flex items-center justify-between rounded-lg bg-green-50 p-3">
-                    <span className="text-sm font-medium text-green-800">Total Hadir</span>
-                    <span className="font-bold text-green-700">{rsvpStats.totalGuestCount} orang</span>
+                    <span className="text-sm font-medium text-green-800">
+                      Total Hadir
+                    </span>
+                    <span className="font-bold text-green-700">
+                      {rsvpStats.totalGuestCount} orang
+                    </span>
                   </div>
                   <div className="flex items-center justify-between rounded-lg bg-muted p-3">
-                    <span className="text-sm font-medium">Total Tamu Terdaftar</span>
-                    <span className="font-bold">{rsvpStats.total} undangan</span>
+                    <span className="text-sm font-medium">
+                      Total Tamu Terdaftar
+                    </span>
+                    <span className="font-bold">
+                      {rsvpStats.total} undangan
+                    </span>
                   </div>
                   <div className="flex items-center justify-between rounded-lg bg-muted p-3">
-                    <span className="text-sm font-medium">Sudah Buka Undangan</span>
+                    <span className="text-sm font-medium">
+                      Sudah Buka Undangan
+                    </span>
                     <span className="font-bold">{rsvpStats.opened} tamu</span>
                   </div>
                 </>

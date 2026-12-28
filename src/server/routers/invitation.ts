@@ -22,19 +22,57 @@ import {
 
 export const invitationRouter = router({
   list: protectedProcedure.query(async ({ ctx }) => {
-    return ctx.prisma.invitation.findMany({
-      where: { userId: ctx.session.user.id },
-      include: {
-        template: true,
-        _count: {
-          select: {
-            guests: true,
-            wishes: true,
-            analyticsEvents: true,
+    const userId = ctx.session.user.id;
+    // Aggregate by guest record, so a party of three accounts for one RSVP.
+    // Don't transfer guest details, bank data, or event history to the overview.
+    const replyCounts = ctx.prisma.guest.groupBy({
+      by: ['invitationId', 'rsvpStatus'],
+      where: { invitation: { userId } },
+      _count: { _all: true },
+    });
+    const [invitations, replies] = await ctx.prisma.$transaction([
+      ctx.prisma.invitation.findMany({
+        where: { userId },
+        select: {
+          id: true,
+          slug: true,
+          groomName: true,
+          brideName: true,
+          status: true,
+          weddingDate: true,
+          expiresAt: true,
+          settings: true,
+          updatedAt: true,
+          template: { select: { name: true, componentName: true } },
+          _count: {
+            select: {
+              guests: true,
+              wishes: true,
+              analyticsEvents: { where: { eventType: 'PAGE_VIEW' } },
+            },
           },
         },
-      },
-      orderBy: { createdAt: 'desc' },
+        orderBy: [{ updatedAt: 'desc' }, { id: 'asc' }],
+      }),
+      replyCounts,
+    ]);
+    const counts = new Map<string, Record<string, number>>();
+    for (const row of replies) {
+      const group = counts.get(row.invitationId) ?? {};
+      group[row.rsvpStatus] = row._count._all;
+      counts.set(row.invitationId, group);
+    }
+    return invitations.map((invitation) => {
+      const group = counts.get(invitation.id);
+      return {
+        ...invitation,
+        rsvp: {
+          attending: group?.ATTENDING ?? 0,
+          declined: group?.NOT_ATTENDING ?? 0,
+          maybe: group?.MAYBE ?? 0,
+          pending: group?.PENDING ?? 0,
+        },
+      };
     });
   }),
 
